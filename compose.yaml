@@ -1,0 +1,106 @@
+name: infrapilot
+
+x-app: &app
+  build: ./services/api
+  image: infrapilot-api:local
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  volumes: ["./secrets:/run/secrets:ro"]
+  environment: &env
+    APP_ENV: ${APP_ENV:-demo}
+    DATABASE_URL: postgresql+psycopg://infrapilot_app:${APP_DB_PASSWORD:-demo-app}@db:5432/infrapilot
+    AUTH_MODE: ${AUTH_MODE:-demo}
+    ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1}
+    PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:8080}
+    COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    SESSION_TTL_MINUTES: ${SESSION_TTL_MINUTES:-480}
+    OIDC_TENANT_ID: ${OIDC_TENANT_ID:-}
+    OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
+    PSEUDONYM_KEY: ${PSEUDONYM_KEY:-demo-only-pseudonym-key-not-for-production}
+    EXTERNAL_AI_ENABLED: ${EXTERNAL_AI_ENABLED:-false}
+    EGRESS_ALLOWED_HOSTS: ${EGRESS_ALLOWED_HOSTS:-}
+    GRAPH_ENABLED: ${GRAPH_ENABLED:-false}
+    GRAPH_TENANT_ID: ${GRAPH_TENANT_ID:-}
+    GRAPH_CLIENT_ID: ${GRAPH_CLIENT_ID:-}
+    GRAPH_CERTIFICATE_THUMBPRINT: ${GRAPH_CERTIFICATE_THUMBPRINT:-}
+    GRAPH_DRIVE_ID: ${GRAPH_DRIVE_ID:-}
+    GRAPH_FOLDER_ID: ${GRAPH_FOLDER_ID:-}
+    GRAPH_NEGATIVE_TEST_ITEM_ID: ${GRAPH_NEGATIVE_TEST_ITEM_ID:-}
+    GRAPH_PROVIDER_NAME: ${GRAPH_PROVIDER_NAME:-Managed SOC}
+    GRAPH_SENDER_ALLOWLIST: ${GRAPH_SENDER_ALLOWLIST:-}
+
+services:
+  db:
+    image: postgres:16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: infrapilot
+      POSTGRES_USER: infrapilot
+      POSTGRES_PASSWORD: ${DB_OWNER_PASSWORD:-demo-owner}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-demo-app}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./infra/db-init.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro
+    healthcheck:
+      # Yerel soket yerine TCP: ilk kurulum sırasında geçici sunucu yalnız soketten dinler.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "infrapilot", "-d", "infrapilot"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    networks: [data]
+
+  # Şemayı kurar, demo ortamında sentetik veriyi yükler ve biter. Sahip rolünü yalnız bu servis bilir.
+  setup:
+    <<: *app
+    restart: "no"
+    command: ["python", "-m", "app.cli", "bootstrap"]
+    environment:
+      <<: *env
+      MIGRATION_DATABASE_URL: postgresql+psycopg://infrapilot:${DB_OWNER_PASSWORD:-demo-owner}@db:5432/infrapilot
+    depends_on:
+      db: { condition: service_healthy }
+    networks: [data]
+
+  api:
+    <<: *app
+    depends_on:
+      setup: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen(u.Request('http://127.0.0.1:8000/api/health', headers={'Host': 'localhost'}), timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+    networks: [data, edge]
+
+  worker:
+    <<: *app
+    command: ["python", "-m", "app.worker.main"]
+    depends_on:
+      setup: { condition: service_completed_successfully }
+    networks: [data, edge]
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    image: infrapilot-web:local
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    ports: ["127.0.0.1:${WEB_PORT:-8080}:8080"]
+    depends_on:
+      api: { condition: service_healthy }
+    networks: [edge]
+
+networks:
+  data:
+    internal: true
+  edge:
+
+volumes:
+  db-data:

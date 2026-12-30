@@ -1,0 +1,8 @@
+*
+!apps/web
+!packages/contracts/schema.d.ts
+!infra/web
+**/node_modules
+**/dist
+**/test-results
+**/playwright-report
