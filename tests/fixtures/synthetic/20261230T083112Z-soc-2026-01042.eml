@@ -1,0 +1,50 @@
+Received: from mx.ornek-soc.example by posta.demo-kurum.example; Wed, 30 Dec
+ 2026 08:31:52 +0300
+From: =?utf-8?q?=C3=96rnek?= SOC Bildirim <soc-bildirim@ornek-soc.example>
+To: guvenlik@demo-kurum.example
+Subject: =?utf-8?b?R8OcTkNFTExFTUUgLSBTT0MgT0xBWSBCxLBMRMSwUsSwTcSw?= |
+ SOC-2026-01042 | Suspicious driver installation
+Date: Wed, 30 Dec 2026 08:31:12 +0300
+Message-ID: <soc-2026-01042-live@ornek-soc.example>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_demo_9222f6ed16c6ff8ef9d1da02"
+
+--=_demo_9222f6ed16c6ff8ef9d1da02
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Say=C4=B1n yetkili,
+
+A=C5=9Fa=C4=9F=C4=B1daki olay tespit edilmi=C5=9Ftir.
+
+Olay No           : SOC-2026-01042
+=C3=96nem Derecesi     : Kritik
+Kural Ad=C4=B1         : Suspicious driver installation
+Olay Zaman=C4=B1       : 30.12.2026 08:19:12 (UTC+3)
+Etkilenen Sunucu  : SRV-APP07
+Kullan=C4=B1c=C4=B1         : DEMOKURUM\kaan.model
+=C4=B0=C5=9Flem (Process)   : pnputil.exe
+=C3=9Cst Proses        : cmd.exe
+
+A=C3=A7=C4=B1klama:
+G=C3=9CNCELLEME: =C3=9Cst proses bilgisi eklendi. S=C3=BCr=C3=BCc=C3=BC dosya=
+s=C4=B1 imzas=C4=B1z g=C3=B6r=C3=BCn=C3=BCyor; =C3=B6nem derecesi y=C3=BCksel=
+tildi.
+
+--=_demo_9222f6ed16c6ff8ef9d1da02
+Content-Type: text/csv
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="edr_ek_kayit.csv"
+MIME-Version: 1.0
+
+VGltZXN0YW1wLEhvc3RuYW1lLFVzZXIgTmFtZSxQcm9jZXNzLFBhcmVudCBQcm9jZXNzLENvbW1h
+bmQgTGluZSxTaWduZXINCjIwMjYtMTItMjcgMDY6MzY6MDAsU1JWLUFQUDA3LERFTU9LVVJVTVxr
+YWFuLm1vZGVsLGNtZC5leGUsdzN3cC5leGUsY21kLmV4ZSAvYyBwbnB1dGlsLmV4ZSAvYWRkLWRy
+aXZlciBDOlxUZW1wXG5ldGRydi5pbmYgL2luc3RhbGwsTWljcm9zb2Z0IFdpbmRvd3MNCjIwMjYt
+MTItMjcgMDY6MzY6MDMsU1JWLUFQUDA3LERFTU9LVVJVTVxrYWFuLm1vZGVsLHBucHV0aWwuZXhl
+LGNtZC5leGUscG5wdXRpbC5leGUgL2FkZC1kcml2ZXIgQzpcVGVtcFxuZXRkcnYuaW5mIC9pbnN0
+YWxsLE1pY3Jvc29mdCBXaW5kb3dzDQoyMDI2LTEyLTI3IDA2OjM2OjA2LFNSVi1BUFAwNyxERU1P
+S1VSVU1ca2Fhbi5tb2RlbCxkcnZpbnN0LmV4ZSxzdmNob3N0LmV4ZSxkcnZpbnN0LmV4ZSxVbnNp
+Z25lZA0K
+
+--=_demo_9222f6ed16c6ff8ef9d1da02--

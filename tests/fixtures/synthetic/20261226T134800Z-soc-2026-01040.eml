@@ -1,0 +1,23 @@
+Received: from mx.ornek-soc.example by posta.demo-kurum.example; Sat, 26 Dec
+ 2026 13:48:40 +0300
+From: =?utf-8?q?=C3=96rnek?= SOC Bildirim <soc-bildirim@ornek-soc.example>
+To: guvenlik@demo-kurum.example
+Subject: SOC OLAY =?utf-8?b?QsSwTETEsFLEsE3EsA==?= | SOC-2026-01040 | Inbox
+ rule created with external forwarding
+Date: Sat, 26 Dec 2026 13:48:00 +0300
+Message-ID: <soc-2026-01040-recent@ornek-soc.example>
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><head><style>td{padding:4px}</style></head><body><h2>SOC Olay Bildirimi=
+</h2><table><tr><td>Olay No</td><td>SOC-2026-01040</td></tr><tr><td>=C3=96nem=
+ Derecesi</td><td>Orta</td></tr><tr><td>Kural Ad=C4=B1</td><td>Inbox rule cre=
+ated with external forwarding</td></tr><tr><td>Olay Zaman=C4=B1</td><td>26.12=
+.2026 13:36:00 (UTC+3)</td></tr><tr><td>Kullan=C4=B1c=C4=B1</td><td>mert.orne=
+k@demo-kurum.example</td></tr><tr><td>Aksiyon</td><td>New-InboxRule</td></tr>=
+<tr><td>Nesne</td><td>Fatura</td></tr><tr><td>Kaynak Sistem</td><td>Exchange =
+Online</td></tr></table><p>A=C3=A7=C4=B1klama: Gelen kutusunda d=C4=B1=C5=9Fa=
+r=C4=B1 iletme kural=C4=B1 olu=C5=9Fturuldu: arsiv@posta-kutum.example</p><im=
+g src=3D"https://izleme.ornek-soc.example/p.gif" width=3D1><script>alert(1)</=
+script></body></html>

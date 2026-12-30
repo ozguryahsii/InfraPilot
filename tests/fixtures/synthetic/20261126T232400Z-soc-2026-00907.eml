@@ -1,0 +1,27 @@
+Received: from mx.ornek-soc.example by posta.demo-kurum.example; Thu, 26 Nov
+ 2026 23:24:40 +0300
+From: =?utf-8?q?=C3=96rnek?= SOC Bildirim <soc-bildirim@ornek-soc.example>
+To: guvenlik@demo-kurum.example
+Subject: SOC OLAY =?utf-8?b?QsSwTETEsFLEsE3EsA==?= | SOC-2026-00907 | Exchange
+ transport rule modified
+Date: Thu, 26 Nov 2026 23:24:00 +0300
+Message-ID: <soc-2026-00907-history@ornek-soc.example>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
+MIME-Version: 1.0
+
+Sayın yetkili,
+
+Aşağıdaki olay tespit edilmiştir.
+
+Olay No           : SOC-2026-00907
+Önem Derecesi     : Orta
+Kural Adı         : Exchange transport rule modified
+Olay Zamanı       : 26.11.2026 23:12:00 (UTC+3)
+Kullanıcı         : elif.demo@demo-kurum.example
+Aksiyon           : Set-TransportRule
+Nesne             : Dis-Gonderim-Uyari
+Kaynak Sistem     : Exchange Online
+
+Açıklama:
+Posta akış kuralında değişiklik yapıldı.

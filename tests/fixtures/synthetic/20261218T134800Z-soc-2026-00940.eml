@@ -1,0 +1,51 @@
+Received: from mx.ornek-soc.example by posta.demo-kurum.example; Fri, 18 Dec
+ 2026 13:48:40 +0300
+From: =?utf-8?q?=C3=96rnek?= SOC Bildirim <soc-bildirim@ornek-soc.example>
+To: guvenlik@demo-kurum.example
+Subject: SOC OLAY =?utf-8?b?QsSwTETEsFLEsE3EsA==?= | SOC-2026-00940 |
+ Impossible travel sign-in
+Date: Fri, 18 Dec 2026 13:48:00 +0300
+Message-ID: <soc-2026-00940-history@ornek-soc.example>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_demo_0856abe766ddebfeb5bc2346"
+
+--=_demo_0856abe766ddebfeb5bc2346
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
+
+Sayın yetkili,
+
+Aşağıdaki olay tespit edilmiştir.
+
+Olay No           : SOC-2026-00940
+Önem Derecesi     : Orta
+Kural Adı         : Impossible travel sign-in
+Olay Zamanı       : 18.12.2026 13:36:00 (UTC+3)
+Kullanıcı         : burak.hayali@demo-kurum.example
+Kaynak IP         : 198.51.100.23
+Ülke              : Örnekistan
+
+Açıklama:
+Kısa aralıkla iki farklı konumdan oturum açıldı.
+
+--=_demo_0856abe766ddebfeb5bc2346
+Content-Type: text/csv
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="oturumlar.csv"
+MIME-Version: 1.0
+
+WmFtYW47S3VsbGFu/WP9O0theW5hayBJUDvcbGtlO1V5Z3VsYW1hO1NvbnXnO09sYXkgS29kdQ0K
+MjAyNi0xMi0xOCAxMzo0ODowMDtidXJhay5oYXlhbGlAZGVtby1rdXJ1bS5leGFtcGxlOzE5OC41
+MS4xMDAuMjM71nJuZWtpc3RhbjtFeGNoYW5nZSBPbmxpbmU7RmFpbHVyZTs1MDEyNg0KMjAyNi0x
+Mi0xOCAxMzo0ODoxMTtidXJhay5oYXlhbGlAZGVtby1rdXJ1bS5leGFtcGxlOzE5OC41MS4xMDAu
+MjM71nJuZWtpc3RhbjtFeGNoYW5nZSBPbmxpbmU7U3VjY2VzczswDQoyMDI2LTEyLTE4IDEzOjQ4
+OjIyO2J1cmFrLmhheWFsaUBkZW1vLWt1cnVtLmV4YW1wbGU7MTk4LjUxLjEwMC4yMzvWcm5la2lz
+dGFuO0V4Y2hhbmdlIE9ubGluZTtTdWNjZXNzOzANCjIwMjYtMTItMTggMTM6NDg6MzM7YnVyYWsu
+aGF5YWxpQGRlbW8ta3VydW0uZXhhbXBsZTsxOTguNTEuMTAwLjIzO9ZybmVraXN0YW47RXhjaGFu
+Z2UgT25saW5lO1N1Y2Nlc3M7MA0KMjAyNi0xMi0xOCAxMzo0ODo0NDtidXJhay5oYXlhbGlAZGVt
+by1rdXJ1bS5leGFtcGxlOzE5OC41MS4xMDAuMjM71nJuZWtpc3RhbjtFeGNoYW5nZSBPbmxpbmU7
+U3VjY2VzczswDQoyMDI2LTEyLTE4IDEzOjQ4OjU1O2J1cmFrLmhheWFsaUBkZW1vLWt1cnVtLmV4
+YW1wbGU7MTk4LjUxLjEwMC4yMzvWcm5la2lzdGFuO0V4Y2hhbmdlIE9ubGluZTtTdWNjZXNzOzAN
+Cg==
+
+--=_demo_0856abe766ddebfeb5bc2346--

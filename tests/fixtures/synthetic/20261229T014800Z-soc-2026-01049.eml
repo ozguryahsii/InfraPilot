@@ -1,0 +1,51 @@
+Received: from mx.ornek-soc.example by posta.demo-kurum.example; Tue, 29 Dec
+ 2026 01:48:40 +0300
+From: =?utf-8?q?=C3=96rnek?= SOC Bildirim <soc-bildirim@ornek-soc.example>
+To: guvenlik@demo-kurum.example
+Subject: SOC OLAY =?utf-8?b?QsSwTETEsFLEsE3EsA==?= | SOC-2026-01049 | Firewall
+ policy hit volume
+Date: Tue, 29 Dec 2026 01:48:00 +0300
+Message-ID: <soc-2026-01049-recent@ornek-soc.example>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_demo_619124ed965a541d606e846d"
+
+--=_demo_619124ed965a541d606e846d
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
+
+Sayın yetkili,
+
+Aşağıdaki olay tespit edilmiştir.
+
+Olay No           : SOC-2026-01049
+Önem Derecesi     : Orta
+Kural Adı         : Firewall policy hit volume
+Olay Zamanı       : 29.12.2026 01:36:00 (UTC+3)
+Kaynak IP         : 10.42.12.5
+Hedef IP          : 198.51.100.44
+Kaynak Sistem     : Firewall
+
+Açıklama:
+Trafik özeti ekte. Byte kolonları cihaz tarafından biçimlendirilmiş.
+
+--=_demo_619124ed965a541d606e846d
+Content-Type: text/csv
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="trafik.csv"
+MIME-Version: 1.0
+
+VGltZSxTcmMgSVAsRHN0IElQLERzdCBQb3J0LEFjdGlvbixCeXRlcyBTZW50LEJ5dGVzIFJlY2Vp
+dmVkLENpaGF6IE5vdHUNCjIwMjYtMTItMjkgMDE6NDg6MDAsMTAuNDIuMTIuNSwxOTguNTEuMTAw
+LjQ0LDg0NDMsYWxsb3csMS4yNTAsTi9BLEthdCAzIHJhY2sNCjIwMjYtMTItMjkgMDE6NDg6MzAs
+MTAuNDIuMTIuNSwxOTguNTEuMTAwLjQ0LDg0NDMsYWxsb3csMi4yNTAsTi9BLEthdCAzIHJhY2sN
+CjIwMjYtMTItMjkgMDE6NDk6MDAsMTAuNDIuMTIuNSwxOTguNTEuMTAwLjQ0LDg0NDMsYWxsb3cs
+My4yNTAsTi9BLEthdCAzIHJhY2sNCjIwMjYtMTItMjkgMDE6NDk6MzAsMTAuNDIuMTIuNSwxOTgu
+NTEuMTAwLjQ0LDg0NDMsYWxsb3csNC4yNTAsTi9BLEthdCAzIHJhY2sNCjIwMjYtMTItMjkgMDE6
+NTA6MDAsMTAuNDIuMTIuNSwxOTguNTEuMTAwLjQ0LDg0NDMsYWxsb3csNS4yNTAsTi9BLEthdCAz
+IHJhY2sNCjIwMjYtMTItMjkgMDE6NTA6MzAsMTAuNDIuMTIuNSwxOTguNTEuMTAwLjQ0LDg0NDMs
+YWxsb3csNi4yNTAsTi9BLEthdCAzIHJhY2sNCjIwMjYtMTItMjkgMDE6NTE6MDAsMTAuNDIuMTIu
+NSwxOTguNTEuMTAwLjQ0LDg0NDMsYWxsb3csNy4yNTAsTi9BLEthdCAzIHJhY2sNCjIwMjYtMTIt
+MjkgMDE6NTE6MzAsMTAuNDIuMTIuNSwxOTguNTEuMTAwLjQ0LDg0NDMsYWxsb3csOC4yNTAsTi9B
+LEthdCAzIHJhY2sNCg==
+
+--=_demo_619124ed965a541d606e846d--

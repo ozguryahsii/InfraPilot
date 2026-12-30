@@ -1,0 +1,47 @@
+Received: from mx.ornek-soc.example by posta.demo-kurum.example; Sun, 27 Dec
+ 2026 06:36:40 +0300
+From: =?utf-8?q?=C3=96rnek?= SOC Bildirim <soc-bildirim@ornek-soc.example>
+To: guvenlik@demo-kurum.example
+Subject: SOC OLAY =?utf-8?b?QsSwTETEsFLEsE3EsA==?= | SOC-2026-01042 |
+ Suspicious driver installation
+Date: Sun, 27 Dec 2026 06:36:00 +0300
+Message-ID: <soc-2026-01042-recent@ornek-soc.example>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_demo_0fce9adff9b8995c7dce2b54"
+
+--=_demo_0fce9adff9b8995c7dce2b54
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Say=C4=B1n yetkili,
+
+A=C5=9Fa=C4=9F=C4=B1daki olay tespit edilmi=C5=9Ftir.
+
+Olay No           : SOC-2026-01042
+=C3=96nem Derecesi     : Y=C3=BCksek
+Kural Ad=C4=B1         : Suspicious driver installation
+Olay Zaman=C4=B1       : 27.12.2026 06:24:00 (UTC+3)
+Etkilenen Sunucu  : SRV-APP07
+Kullan=C4=B1c=C4=B1         : DEMOKURUM\kaan.model
+=C4=B0=C5=9Flem (Process)   : pnputil.exe
+Komut Sat=C4=B1r=C4=B1      : pnputil.exe /add-driver C:\Temp\netdrv.inf /ins=
+tall
+
+A=C3=A7=C4=B1klama:
+Uygulama sunucusunda pnputil.exe ile s=C3=BCr=C3=BCc=C3=BC eklendi. =C3=9Cst =
+proses bilgisi al=C4=B1namad=C4=B1.
+
+--=_demo_0fce9adff9b8995c7dce2b54
+Content-Type: text/csv
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="surucu_olaylari.csv"
+MIME-Version: 1.0
+
+VGltZXN0YW1wLEhvc3RuYW1lLFVzZXIgTmFtZSxQcm9jZXNzLENvbW1hbmQgTGluZSxEcml2ZXIs
+RXZlbnQgSUQNCjIwMjYtMTItMjcgMDY6MzY6MDAsU1JWLUFQUDA3LERFTU9LVVJVTVxrYWFuLm1v
+ZGVsLHBucHV0aWwuZXhlLHBucHV0aWwuZXhlIC9hZGQtZHJpdmVyIEM6XFRlbXBcbmV0ZHJ2Lmlu
+ZiAvaW5zdGFsbCxuZXRkcnYuaW5mLDcwNDUNCjIwMjYtMTItMjcgMDY6MzY6MDYsU1JWLUFQUDA3
+LE5UIEFVVEhPUklUWVxTWVNURU0sZHJ2aW5zdC5leGUsZHJ2aW5zdC5leGUsbmV0ZHJ2LnN5cywy
+MDAwMw0K
+
+--=_demo_0fce9adff9b8995c7dce2b54--

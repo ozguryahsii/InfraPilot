@@ -1,0 +1,48 @@
+Received: from mx.ornek-soc.example by posta.demo-kurum.example; Sun, 22 Nov
+ 2026 04:12:40 +0300
+From: =?utf-8?q?=C3=96rnek?= SOC Bildirim <soc-bildirim@ornek-soc.example>
+To: guvenlik@demo-kurum.example
+Subject: SOC OLAY =?utf-8?b?QsSwTETEsFLEsE3EsA==?= | SOC-2026-00901 |
+ Suspicious driver installation
+Date: Sun, 22 Nov 2026 04:12:00 +0300
+Message-ID: <soc-2026-00901-history@ornek-soc.example>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_demo_943f9a78082336475d592d08"
+
+--=_demo_943f9a78082336475d592d08
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Say=C4=B1n yetkili,
+
+A=C5=9Fa=C4=9F=C4=B1daki olay tespit edilmi=C5=9Ftir.
+
+Olay No           : SOC-2026-00901
+=C3=96nem Derecesi     : Y=C3=BCksek
+Kural Ad=C4=B1         : Suspicious driver installation
+Olay Zaman=C4=B1       : 22.11.2026 04:00:00 (UTC+3)
+Etkilenen Sunucu  : SRV-PRN02
+Kullan=C4=B1c=C4=B1         : DEMOKURUM\svc.yazici
+=C4=B0=C5=9Flem (Process)   : pnputil.exe
+=C3=9Cst Proses        : msiexec.exe
+Komut Sat=C4=B1r=C4=B1      : pnputil.exe /add-driver C:\Dagitim\yazici\prn_d=
+emo.inf /install
+
+A=C3=A7=C4=B1klama:
+Yaz=C4=B1c=C4=B1 sunucusunda pnputil.exe ile s=C3=BCr=C3=BCc=C3=BC y=C3=BCkle=
+mesi tespit edildi.
+
+--=_demo_943f9a78082336475d592d08
+Content-Type: text/csv
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="edr_kayitlari.csv"
+MIME-Version: 1.0
+
+VGltZXN0YW1wLEhvc3RuYW1lLFVzZXIgTmFtZSxQcm9jZXNzLFBhcmVudCBQcm9jZXNzLENvbW1h
+bmQgTGluZSxTaWduZXINCjIwMjYtMTEtMjIgMDQ6MTI6MDAsU1JWLVBSTjAyLERFTU9LVVJVTVxz
+dmMueWF6aWNpLG1zaWV4ZWMuZXhlLHNlcnZpY2VzLmV4ZSxtc2lleGVjLmV4ZSAvVixNaWNyb3Nv
+ZnQgV2luZG93cw0KMjAyNi0xMS0yMiAwNDoxMjowMyxTUlYtUFJOMDIsREVNT0tVUlVNXHN2Yy55
+YXppY2kscG5wdXRpbC5leGUsbXNpZXhlYy5leGUscG5wdXRpbC5leGUgL2FkZC1kcml2ZXIgQzpc
+RGFnaXRpbVx5YXppY2lccHJuX2RlbW8uaW5mIC9pbnN0YWxsLE1pY3Jvc29mdCBXaW5kb3dzDQo=
+
+--=_demo_943f9a78082336475d592d08--
