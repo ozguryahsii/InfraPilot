@@ -1,6 +1,6 @@
 # OneDrive klasörünü kendi hesabınızla bağlama
 
-> Bu yol **gerçek bir hesapta henüz denenmedi**. Microsoft'un belgelerine göre yazıldı, sahte Microsoft yanıtlarıyla test edildi. 7. adımdaki test geçmeden çalışıyor saymayın.
+> Gerçek bir hesapta yalnız klasör izni (4. adım) denendi ve verildi. Bağlanma ve okuma henüz denenmedi; sahte Microsoft yanıtlarıyla test edildi. 7. adımdaki test geçmeden çalışıyor saymayın.
 
 InfraPilot yalnız sizin Microsoft oturumunuzla ve yalnız seçtiğiniz klasörü okur. Onay bütün kuruluş için değil, tek hesap için verilir. Dosyalar bilgisayara eşitlenmez: indirilen e-posta bellekte işlenir, veritabanına maskelenmiş hâli yazılır. Posta kutusuna ve Teams'e erişim yoktur.
 
@@ -38,13 +38,15 @@ Yanıttaki `id` klasör kimliği, `parentReference.driveId` drive kimliğidir.
 Yine Graph Explorer'da, 3. adımdaki kimliklerle ve Entra'daki *Application (client) ID* ile:
 
 ```http
-POST https://graph.microsoft.com/v1.0/me/drive/items/{klasör-kimliği}/permissions
+POST https://graph.microsoft.com/beta/me/drive/items/{klasör-kimliği}/permissions
 Content-Type: application/json
 
-{ "roles": ["read"], "grantedToV2": { "application": { "id": "{client-id}" } } }
+{ "roles": ["read"], "grantedToV2": { "application": { "id": "{client-id}", "displayName": "InfraPilot" } } }
 ```
 
-Graph Explorer *Modify permissions* sekmesinde `Files.ReadWrite` isteyebilir. Bu izin **InfraPilot'a değil Graph Explorer'a** ve yalnız sizin hesabınıza verilir; onay ekranında "Consent on behalf of your organization" kutusunu işaretlemeyin. Beklenen yanıt `201 Created`.
+Graph Explorer *Modify permissions* sekmesinde `Files.ReadWrite` isteyebilir. Bu izin **InfraPilot'a değil Graph Explorer'a** ve yalnız sizin hesabınıza verilir; onay ekranında "Consent on behalf of your organization" kutusunu işaretlemeyin. Beklenen yanıt `201 Created` ve içinde `"roles": ["read"]`. Yanıttaki `id` değerini saklayın; izni geri alırken gerekir.
+
+Adresteki sürüm **beta** olmalı ve `displayName` yazılmalı. 31 Aralık 2026'da gerçek bir hesapta `v1.0` adresi `displayName` olmadan `400 Invalid request` verdi, yukarıdaki istek kabul edildi. Farkı hangisinin yarattığı bilinmiyor.
 
 403 alırsanız durun. Microsoft'un iki belgesi burada farklı izin söylüyor ([API sayfası](https://learn.microsoft.com/graph/api/driveitem-post-permissions), [genel bakış](https://learn.microsoft.com/graph/permissions-selected-overview)). InfraPilot uygulamasına daha geniş izin eklemeyin.
 
