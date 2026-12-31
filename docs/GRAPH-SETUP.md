@@ -1,5 +1,7 @@
 # Microsoft Graph kurulumu
 
+> Tek kişilik yerel kullanım için [kendi hesabınızla bağlama](ONEDRIVE-KENDI-HESABIM.md) yeterlidir. Bu sayfa kurum genelinde, oturum açmadan çalışan bağlantı içindir.
+
 > Bu bağlantı **gerçek bir tenant'ta denenmedi**. Kod sahte HTTP yanıtlarıyla test edildi. Aşağıdaki doğrulama adımları geçmeden canlı sayılmaz. Uygulama hiçbir izni kendisi istemez.
 
 ## Gereken izin
@@ -39,10 +41,10 @@ Yalnız uygulama izni **`Files.SelectedOperations.Selected`** ve tek bir klasör
 
    {
      "roles": ["read"],
-     "grantedTo": { "application": { "id": "<calisma-zamani-client-id>" } }
+     "grantedToV2": { "application": { "id": "<calisma-zamani-client-id>" } }
    }
    ```
-   Kaynaklarda `grantedTo` ve `grantedToV2` gövdeleri birlikte görülüyor ve bu uçta 403 bildiren kullanıcılar var. Güncel biçimi [resmi sayfadan](https://learn.microsoft.com/en-us/graph/api/driveitem-post-permissions) doğrulayın. Hata alırsanız çalışma zamanı uygulamasına daha geniş izin vermeyin.
+   [Resmi sayfa](https://learn.microsoft.com/en-us/graph/api/driveitem-post-permissions) yalnız `grantedToV2` alanının kabul edildiğini söylüyor. Hata alırsanız çalışma zamanı uygulamasına daha geniş izin vermeyin.
 7. **Yapılandırma.** `.env` içinde `GRAPH_ENABLED=true` ve `GRAPH_*` alanlarını doldurun. `GRAPH_NEGATIVE_TEST_ITEM_ID` klasör dışındaki test dosyasının kimliğidir. `docker compose up -d` ile yeniden başlatın.
 8. **Etkinleştirme.** Yönetici *Bağlantılar* ekranında **Bağlantıyı test et** düğmesine basar, sonuç doğruysa kaynağı açar.
 

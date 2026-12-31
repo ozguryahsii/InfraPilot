@@ -1,0 +1,24 @@
+From: Örnek SOC Bildirim <soc-bildirim@ornek-soc.example>
+To: guvenlik@demo-kurum.example
+Subject: SOC OLAY BİLDİRİMİ | SOC-2026-02002 | Encoded PowerShell command
+Date: Thu, 31 Dec 2026 10:20:00 +0300
+Message-ID: <soc-2026-02002-ornek@ornek-soc.example>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
+MIME-Version: 1.0
+
+Sayın yetkili,
+
+Aşağıdaki olay tespit edilmiştir. (Uydurma örnek veri)
+
+Olay No           : SOC-2026-02002
+Önem Derecesi     : Orta
+Kural Adı         : Encoded PowerShell command
+Olay Zamanı       : 31.12.2026 10:11:32 (UTC+3)
+Kullanıcı         : DEMO\kaan.ornek
+Sunucu            : WS-TEST-114
+Proses            : powershell.exe
+Kaynak Sistem     : EDR
+
+Açıklama:
+Kodlanmış parametreyle PowerShell çalıştırıldı. Üst işlem: yazilim-dagitim.exe.

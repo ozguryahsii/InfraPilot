@@ -302,10 +302,11 @@ test("izleyici yalnız okur", async ({ page }) => {
 test("eşitleme yeni vaka ve güncelleme getirir", async ({ page }) => {
   await login(page, "analyst", "/soc/incidents");
   const before = await total(page);
-  await page.goto("/settings/connections");
-  await btn(page, "conn.sync").first().click();
-  await toast(page, m("conn.synced"));
-  await page.goto("/soc/incidents");
+  await btn(page, "fetch.button").click();
+  await toast(page, m("fetch.found").replace("{n} ", ""));
+  await expect(btn(page, "fetch.button")).toBeEnabled();
+  await btn(page, "fetch.button").click();
+  await toast(page, m("fetch.none"));
   await expect.poll(async () => { await page.reload(); await rows(page).first().waitFor(); return total(page); }, { timeout: 20_000 }).toBe(before + 1);
   await page.goto("/soc/incidents?attention=update");
   await expect(rows(page).getByText(m("incident.updated"), { exact: true }).first()).toBeVisible();

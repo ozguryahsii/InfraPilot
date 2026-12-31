@@ -3,6 +3,7 @@ import { CloudOff, RefreshCw } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { DailyChart, VerdictBars } from "../components/charts";
 import { IncidentTable } from "../components/IncidentTable";
+import { FetchCases } from "../components/FetchCases";
 import { PageTitle, useSources } from "../components/Shell";
 import { Button, Empty, ErrorState, Loading, Panel, Skeleton, Tip } from "../components/ui";
 import { api, query, type Schemas } from "../lib/api";
@@ -52,6 +53,7 @@ export function Overview() {
       <PageTitle title={t("nav.overview")}>
         <RangeSelect value={range} onChange={(r) => setSp({ range: r }, { replace: true })} />
         <Button onClick={() => refresh.mutate()} busy={refresh.isPending}><RefreshCw size={15} aria-hidden className={refresh.isPending ? "hidden" : ""} />{t("common.refresh")}</Button>
+        <FetchCases />
       </PageTitle>
       {active.map((s) => (
         <p key={s.id} className="-mt-3 mb-4 flex items-center gap-2 text-dim">{s.health !== "connected" && <CloudOff size={15} className="text-danger-ink" aria-hidden />}

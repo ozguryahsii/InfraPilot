@@ -9,7 +9,7 @@ from sqlalchemy import or_, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.core.models import IngestionJob, utcnow
+from app.core.models import IngestionJob, Source, utcnow
 
 
 def enqueue(
@@ -39,15 +39,29 @@ def enqueue(
     return db.scalar(stmt)
 
 
-def claim(db: Session, worker_id: str, lease_seconds: int) -> IngestionJob | None:
+def claim(
+    db: Session,
+    worker_id: str,
+    lease_seconds: int,
+    *,
+    only_source: uuid.UUID | None = None,
+    skip_graph: bool = False,
+) -> IngestionJob | None:
     now = utcnow()
+    scope = []
+    if only_source:
+        scope.append(IngestionJob.source_id == only_source)
+    if skip_graph:  # kullanıcı oturumu isteyen işler; token worker'da yoktur
+        graph = select(Source.id).where(Source.kind == "graph")
+        scope.append(or_(IngestionJob.source_id.is_(None), IngestionJob.source_id.not_in(graph)))
     job = db.scalar(
         select(IngestionJob)
         .where(
             or_(
                 IngestionJob.state.in_(("queued", "retry_wait")) & (IngestionJob.run_after <= now),
                 (IngestionJob.state == "running") & (IngestionJob.lease_until < now),
-            )
+            ),
+            *scope,
         )
         .order_by(IngestionJob.run_after, IngestionJob.created_at)
         .limit(1)

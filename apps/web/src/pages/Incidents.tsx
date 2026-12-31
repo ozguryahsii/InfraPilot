@@ -3,6 +3,7 @@ import { ArrowDownWideNarrow, ArrowUpNarrowWide, Download, Search, SlidersHorizo
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { VERDICTS } from "../components/charts";
+import { FetchCases } from "../components/FetchCases";
 import { IncidentTable } from "../components/IncidentTable";
 import { PageTitle, useSources } from "../components/Shell";
 import { SEVERITIES } from "../components/status";
@@ -78,6 +79,7 @@ export function Incidents() {
     <>
       <PageTitle title={t("incidents.title")}>
         {can("incident:export") && <Button onClick={() => exp.mutate()} busy={exp.isPending} disabled={!list.data?.total}><Download size={15} aria-hidden />{t("incidents.export")}</Button>}
+        <FetchCases />
       </PageTitle>
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div className="relative min-w-52 flex-1 sm:max-w-sm"><Search size={15} className="absolute top-2.5 left-3 text-dim" aria-hidden />

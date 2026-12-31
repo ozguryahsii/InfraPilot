@@ -192,6 +192,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/onedrive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Status */
+        get: operations["status_api_v1_onedrive_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/onedrive/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Login */
+        post: operations["login_api_v1_onedrive_login_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/onedrive/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Logout */
+        post: operations["logout_api_v1_onedrive_logout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/soc/incidents": {
         parameters: {
             query?: never;
@@ -535,6 +586,26 @@ export interface paths {
         patch: operations["update_source_api_v1_soc_sources__sid__patch"];
         trace?: never;
     };
+    "/api/v1/soc/sources/{sid}/connection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Connection
+         * @description OneDrive kimliklerini kaydeder. Sır kabul edilmez; okuma yine kullanıcının Microsoft oturumunu ister.
+         */
+        put: operations["set_connection_api_v1_soc_sources__sid__connection_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/soc/sources/{sid}/sync": {
         parameters: {
             query?: never;
@@ -812,6 +883,31 @@ export interface components {
                 [key: string]: unknown;
             }[];
         };
+        /** GraphConnection */
+        GraphConnection: {
+            /**
+             * Auto Analyze
+             * @default false
+             */
+            auto_analyze: boolean;
+            /**
+             * Auto Sync
+             * @default false
+             */
+            auto_sync: boolean;
+            /** Client Id */
+            client_id: string;
+            /** Drive Id */
+            drive_id: string;
+            /** Folder Id */
+            folder_id: string;
+            /** Outside Item Id */
+            outside_item_id?: string | null;
+            /** Senders */
+            senders: string[];
+            /** Tenant Id */
+            tenant_id: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -981,6 +1077,8 @@ export interface components {
             last_error_code: string | null;
             /** Max Attempts */
             max_attempts: number;
+            /** New Items */
+            new_items?: number | null;
             /**
              * Run After
              * Format: date-time
@@ -1178,6 +1276,28 @@ export interface components {
              * Format: uuid
              */
             id: string;
+        };
+        /** OneDriveLogin */
+        OneDriveLogin: {
+            /** Url */
+            url: string;
+        };
+        /** OneDriveLoginIn */
+        OneDriveLoginIn: {
+            /**
+             * Back
+             * @default /soc/incidents
+             */
+            back: string;
+        };
+        /** OneDriveStatus */
+        OneDriveStatus: {
+            /** Account */
+            account: string | null;
+            /** Delegated */
+            delegated: boolean;
+            /** Signed In */
+            signed_in: boolean;
         };
         /** PolicyIn */
         PolicyIn: {
@@ -1393,6 +1513,13 @@ export interface components {
         };
         /** SourceOut */
         SourceOut: {
+            /** Auto Analyze */
+            auto_analyze: boolean;
+            /** Auto Sync */
+            auto_sync: boolean;
+            connection: components["schemas"]["GraphConnection"] | null;
+            /** Connection Locked */
+            connection_locked: string | null;
             /** Enabled */
             enabled: boolean;
             /** Health */
@@ -1422,6 +1549,8 @@ export interface components {
             name: string;
             /** Next Poll At */
             next_poll_at: string | null;
+            /** Own Signin */
+            own_signin: boolean;
             /** Pending Demo Items */
             pending_demo_items: boolean;
             /** Poll Seconds */
@@ -1789,6 +1918,77 @@ export interface operations {
                         [key: string]: string;
                     }[];
                 };
+            };
+        };
+    };
+    status_api_v1_onedrive_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OneDriveStatus"];
+                };
+            };
+        };
+    };
+    login_api_v1_onedrive_login_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OneDriveLoginIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OneDriveLogin"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    logout_api_v1_onedrive_logout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -2428,6 +2628,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SourceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_connection_api_v1_soc_sources__sid__connection_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GraphConnection"];
             };
         };
         responses: {

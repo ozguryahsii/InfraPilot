@@ -25,7 +25,7 @@ Komut veritabanını kurar, şemayı uygular ve sentetik veriyi yükler. Ardınd
 
 Parola yoktur; giriş ekranında rol seçilir. Demo girişi yalnız `localhost` adresinde çalışır ve üretimde uygulama bu ayarla açılmaz.
 
-**Denemek için:** Demo Analist ile girin, *Bağlantılar ve ayarlar* ekranında **Şimdi eşitle** düğmesine basın. Bir yeni vaka ve bir vaka güncellemesi gelir.
+**Denemek için:** Demo Analist ile girin, *Vakalar* sayfasında **Yeni vakaları getir** düğmesine basın. Bir yeni vaka ve bir vaka güncellemesi gelir.
 
 **Demo verisini sıfırlamak** (tüm yerel verinizi siler):
 
@@ -72,7 +72,8 @@ Canlıya almadan önceki onay listesi: [docs/SECURITY.md](docs/SECURITY.md#canl�
 
 ## Gerçek bağlantılar
 
-- [Microsoft Graph ve OneDrive klasör izni](docs/GRAPH-SETUP.md)
+- [OneDrive klasörünü kendi hesabınızla bağlama](docs/ONEDRIVE-KENDI-HESABIM.md): tek kişilik, yerel kullanım; kuruluş geneli izin gerekmez
+- [Microsoft Graph uygulama izniyle bağlama](docs/GRAPH-SETUP.md): kurum genelinde kullanım
 - [Power Automate akışı](docs/POWER-AUTOMATE-SETUP.md)
 - Dış AI: `EXTERNAL_AI_ENABLED=true`, `EGRESS_ALLOWED_HOSTS` ve `secrets/` altında anahtar dosyası gerekir. Ardından yönetici, *AI sağlayıcısı* ekranında kurum onayını notla kaydeder. Bu koşullardan biri eksikse hiçbir istek gitmez.
 

@@ -16,6 +16,7 @@ from app.core.db import session_scope
 from app.core.errors import PermissionRequiredError, ProcessingError, RetryableError
 from app.core.logging import configure, event
 from app.core.models import Incident, IngestionJob, Source, SourceItem, utcnow
+from app.integrations.graph.connection import effective
 from app.modules.soc.analysis import analyze_incident
 from app.modules.soc.ingest import ingest_item, set_state, sync_source
 from app.worker import queue
@@ -31,13 +32,17 @@ def schedule_polls(settings: Settings) -> None:
             .where(Source.enabled, or_(Source.next_poll_at.is_(None), Source.next_poll_at <= now))
             .with_for_update(skip_locked=True)
         ):
-            if src.kind == "graph" and not settings.graph_enabled:
+            eff = effective(src, settings)
+            if src.kind == "graph" and not eff.graph_enabled:
                 src.health, src.health_detail, src.next_poll_at = (
                     "not_configured",
                     None,
                     now + timedelta(seconds=src.poll_seconds),
                 )
                 continue
+            if src.kind == "graph" and eff.graph_delegated:
+                src.next_poll_at = now + timedelta(seconds=src.poll_seconds)
+                continue  # yalnız kullanıcı oturumuyla, düğmeye basınca eşitlenir
             if src.kind == "mock" and src.config.get("release_on_sync"):
                 src.next_poll_at = now + timedelta(seconds=src.poll_seconds)
                 continue  # demo: bekleyen iletiler yalnız elle senkronda gelir
@@ -52,9 +57,15 @@ def schedule_polls(settings: Settings) -> None:
             src.next_poll_at = now + timedelta(seconds=src.poll_seconds)
 
 
-def run_once(settings: Settings, worker_id: str) -> bool:
+def run_once(settings: Settings, worker_id: str, only_source: uuid.UUID | None = None) -> bool:
     with session_scope() as db:
-        job = queue.claim(db, worker_id, settings.job_lease_seconds)
+        job = queue.claim(
+            db,
+            worker_id,
+            settings.job_lease_seconds,
+            only_source=only_source,
+            skip_graph=not only_source and (settings.graph_delegated or not settings.graph_enabled),
+        )
         if not job:
             return False
         jid, kind, attempts, max_attempts = job.id, job.kind, job.attempts, job.max_attempts

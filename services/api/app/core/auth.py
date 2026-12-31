@@ -265,6 +265,9 @@ def me(p: Principal = Depends(current_user)) -> Me:
 @router.post("/logout", status_code=204)
 def logout(response: Response, p: Principal = Depends(current_user), db: Session = Depends(get_db)) -> None:
     db.get_one(UserSession, p.session_id).revoked_at = utcnow()
+    from app.core import onedrive_auth  # döngüsel içe aktarma
+
+    onedrive_auth.forget(p.session_id)
     audit.record(db, "auth.logout", org_id=p.org_id, actor=p.name, actor_id=p.user_id)
     response.delete_cookie(COOKIE, path="/")
 

@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from app.core import admin_routes, auth
+from app.core import admin_routes, auth, onedrive_auth
 from app.core.config import get_settings
 from app.core.db import get_db
 from app.core.errors import ProcessingError
@@ -80,6 +80,7 @@ def create_app() -> FastAPI:
     app.include_router(auth.router)
     app.include_router(soc.router)
     app.include_router(admin_routes.router)
+    app.include_router(onedrive_auth.router)
     event(log, "api_started", env=s.app_env, auth=s.auth_mode)
     return app
 

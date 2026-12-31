@@ -41,7 +41,9 @@ def build_source(src: Source, settings: Settings) -> CloudSource:
             raise ProcessingError("MOCK_DISABLED", "Sentetik kaynak üretimde kapalıdır")
         return MockSource(src.config)
     from app.integrations.graph.client import GraphSource
+    from app.integrations.graph.connection import effective
 
+    settings = effective(src, settings)
     if not settings.graph_enabled:
         raise ProcessingError("GRAPH_NOT_CONFIGURED", "Graph bağlantısı yapılandırılmadı")
     return GraphSource(settings)
@@ -348,8 +350,13 @@ def _store(db: Session, item: SourceItem, src: Source, mail: ParsedMail, digest:
     persist_tokens(db, m, org, inc.id)
     item.incident_id = inc.id
     set_state(db, item, "masked")
-    enqueue_analysis(db, inc, settings, item=item)
-    set_state(db, item, "queued")
+    if src.config.get("auto_analyze") is False:
+        # Yönetici "yalnız Yorumla'ya basınca" seçti: AI'ya kendiliğinden hiçbir şey gitmez.
+        inc.ai_status, inc.ai_assessment = "manual", None
+        set_state(db, item, "review_required")
+    else:
+        enqueue_analysis(db, inc, settings, item=item)
+        set_state(db, item, "queued")
     audit.record(
         db,
         "incident.updated" if is_update else "incident.created",

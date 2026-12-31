@@ -18,6 +18,7 @@
 | Uydurma kanıt | Kanıt numarası, IP ve CVE denetimi; hesaplanamayan değer boş kalır | `test_leakage.py`, `test_parsing.py` |
 | Zararlı ya da dev dosya | Boyut, satır, ek ve süre sınırı; çalıştırılabilir ek karantinada | `test_parsing.py` |
 | Graph üzerinden fazla yetki | Token rolü tam olarak `Files.SelectedOperations.Selected` değilse bağlantı reddedilir | `test_graph.py` |
+| Kullanıcı oturumuyla okumada token sızması ya da fazla yetki | Token yalnız bellekte; loga, veritabanına ve tarayıcıya yazılmaz. Geniş kapsamlı token ve yenileme reddedilir. PKCE, tek kullanımlık ve tarayıcıya bağlı dönüş | `test_onedrive.py` |
 | İndirme adresinin kötüye kullanımı | Yalnız https ve beklenen Microsoft uçları; başka hosta kimlik başlığı gitmez | `test_graph.py` |
 | Denetim kaydının değiştirilmesi | Uygulama rolünde UPDATE/DELETE yok, ayrıca trigger | `test_authz.py` |
 | CSV dışa aktarımında formül | Tehlikeli başlangıçlar kaçırılır | `test_pipeline.py` |
@@ -44,6 +45,7 @@ Varsayılan Anthropic modeli 30 günlük veri saklama gerektirir ve sıfır sakl
 | Sır | Yenileme | Acil iptal |
 |---|---|---|
 | Graph sertifikası | Entra'ya yenisini ekleyin, `secrets/graph_certificate.pem` ve parmak izini değiştirin, `api` ile `worker` servislerini yeniden oluşturun, eskisini silin | Entra'da sertifikayı ya da klasör iznini kaldırın |
+| OneDrive oturumu (kullanıcı) | Yeniden bağlanın; token diskte tutulmaz | **Bağlantıyı kes**; onay için Entra'da kurumsal uygulama kaydını silin |
 | OIDC istemci sırrı | Dosyayı değiştirip `api` servisini yeniden başlatın | Entra'da sırrı silin |
 | AI anahtarı | Dosyayı değiştirin | Sağlayıcıda iptal edin, `EXTERNAL_AI_ENABLED=false` |
 | `PSEUDONYM_KEY` | Yenilenirse eski vakalardaki varlıklar yenileriyle eşleşmez | Aynı |

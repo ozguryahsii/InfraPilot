@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Eye, RefreshCw } from "lucide-react";
+import { Eye, RefreshCw, Sparkles } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, type Analysis, type Detail, query, type Schemas } from "../lib/api";
@@ -15,10 +15,20 @@ export type AiResult = { summary_tr: string; ai_assessment: string; confidence: 
 const Block = ({ title, children }: { title: string; children: ReactNode }) => <section className="border-t border-line py-3.5"><h3 className="mb-1.5 font-semibold">{title}</h3>{children}</section>;
 const List = ({ items, onOpen }: { items: string[]; onOpen: (id: string) => void }) => <ul className="list-disc space-y-1.5 pl-4 marker:text-dim">{items.map((x, i) => <li key={i} className="[overflow-wrap:anywhere]"><WithCites text={x} onOpen={onOpen} /></li>)}</ul>;
 
+/** Sunucunun verdiği sorun kodunu okunur metne çevirir. */
+function useProblem() {
+  const code = useCode();
+  return (p: string) => {
+    const [kind, rest] = p.split(/:(.*)/);
+    if (kind === "residual") return code("residual", rest);
+    if (code("block", p) !== p) return code("block", p);
+    return code("err", rest && ["schema", "evidence", "similar_case", "severity", "indicator"].includes(kind) ? kind : p);
+  };
+}
+
 export function AiProblem({ a }: { a: Analysis }) {
   const { t } = useI18n();
-  const code = useCode();
-  const label = (p: string) => (p.startsWith("residual:") ? code("residual", p.slice(9)) : code("err", p));
+  const label = useProblem();
   return (
     <Notice tone={a.status === "blocked" ? "danger" : "warn"}>
       <p>{t(`aiPanel.${a.status === "blocked" ? "blocked" : a.status === "invalid" ? "invalid" : "error"}`)}</p>
@@ -31,7 +41,8 @@ export function AiMeta({ a }: { a: Analysis }) {
   const { t, lang } = useI18n();
   const code = useCode();
   const rows: [string, ReactNode][] = [["provider", code("prov", a.provider)], ["model", a.model], ["prompt", a.prompt_version], ["policy", `v${a.mask_policy_version}`], ["evidenceVersion", `v${a.evidence_version}`], ["time", dateTime(a.created_at, lang)],
-    ...(a.is_mock ? [] : [["tokens", `${num(a.input_tokens ?? 0, lang)} / ${num(a.output_tokens ?? 0, lang)}`], ["latency", `${num(a.latency_ms ?? 0, lang)} ms`]] as [string, ReactNode][]), ["fingerprint", <span key="f" className="font-mono text-[12px]">{a.input_fingerprint.slice(0, 16)}</span>]];
+    ...(a.input_tokens === null ? [] : [["tokens", `${num(a.input_tokens, lang)} / ${num(a.output_tokens ?? 0, lang)}`]] as [string, ReactNode][]),
+    ...(a.is_mock ? [] : [ ["latency", `${num(a.latency_ms ?? 0, lang)} ms`]] as [string, ReactNode][]), ["fingerprint", <span key="f" className="font-mono text-[12px]">{a.input_fingerprint.slice(0, 16)}</span>]];
   return <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-[13px]">{rows.map(([k, v]) => <div key={k} className="min-w-0"><dt className="text-dim">{t(`aiPanel.${k}`)}</dt><dd className="[overflow-wrap:anywhere]">{v}</dd></div>)}</dl>;
 }
 
@@ -66,6 +77,7 @@ export function AiPanel({ inc, onEvidence }: { inc: Detail; onEvidence: (id: str
     <Panel title={t("aiPanel.title")} actions={r && <span className="font-medium"><Assessment value={r.ai_assessment} status="completed" /></span>}>
       {a?.is_mock && <p className="mb-3 inline-block rounded border border-warn/60 bg-warn/10 px-2 py-0.5 text-[13px]">{t("aiPanel.mock")}</p>}
       {waiting && <div className="mb-3"><Notice>{t("aiPanel.pending")}</Notice></div>}
+      {!a && !waiting && <div className="mb-3"><Notice>{t("aiPanel.notYet")}</Notice></div>}
       {a && !r && !waiting && <div className="mb-3"><AiProblem a={a} /></div>}
       {a && r && a.evidence_version < inc.evidence_version && <div className="mb-3"><Notice tone="warn">{t("aiPanel.outdated", { v: a.evidence_version })}</Notice></div>}
       {r && (
@@ -87,7 +99,7 @@ export function AiPanel({ inc, onEvidence }: { inc: Detail; onEvidence: (id: str
       {!!a?.omitted?.rows && <p className="mb-3 text-dim">{t("aiPanel.omitted", { n: Number(a.omitted.rows) })}</p>}
       {a && <details className="border-t border-line py-3"><summary className="cursor-pointer text-dim hover:text-ink">{t("aiPanel.meta")}</summary><div className="mt-3"><AiMeta a={a} /></div></details>}
       <div className="flex flex-wrap gap-2 border-t border-line pt-3">
-        {can("incident:reprocess") && <Button small onClick={() => again.mutate()} busy={again.isPending} disabled={waiting}><RefreshCw size={14} aria-hidden />{t("aiPanel.reprocess")}</Button>}
+        {can("incident:reprocess") && <Button small variant={a ? "default" : "primary"} onClick={() => again.mutate()} busy={again.isPending} disabled={waiting}>{a ? <RefreshCw size={14} aria-hidden /> : <Sparkles size={14} aria-hidden />}{t(a ? "aiPanel.reprocess" : "aiPanel.run")}</Button>}
         {can("egress:preview") && <Button small variant="ghost" onClick={() => setPreview(true)}><Eye size={14} aria-hidden />{t("aiPanel.preview")}</Button>}
       </div>
       {preview && <Preview id={inc.id} onClose={() => setPreview(false)} />}

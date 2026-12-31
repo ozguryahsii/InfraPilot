@@ -9,6 +9,7 @@
 import re
 import time
 from collections.abc import Callable, Iterable
+from contextvars import ContextVar
 from datetime import datetime
 from typing import Any
 from urllib.parse import quote, urlsplit
@@ -27,6 +28,33 @@ _DOWNLOAD_HOST = re.compile(
 )
 _ID = re.compile(r"^[A-Za-z0-9!_.\-]{3,300}$")
 MAX_PAGES = 200
+# Oturum açan kişinin token'ı; yalnız o isteği ya da eşitlemeyi yürüten iş parçacığında dolu olur.
+DELEGATED_TOKEN: ContextVar[str | None] = ContextVar("graph_delegated_token", default=None)
+# Entra'nın kimlik kapsamları ve kişinin kendi profili; dosya erişimi vermez.
+_HARMLESS_SCOPES = {"openid", "profile", "email", "offline_access", "User.Read"}
+
+
+def delegated_token() -> str:
+    if not (t := DELEGATED_TOKEN.get()):
+        raise PermissionRequiredError("GRAPH_SIGNIN", "OneDrive için Microsoft hesabınızla oturum açın")
+    return t
+
+
+def check_scopes(token: str) -> None:
+    """Temsilci token yalnız seçili dosya kapsamını taşımalıdır."""
+    try:
+        claims = jwt.decode(token, options={"verify_signature": False})
+    except jwt.PyJWTError as e:
+        raise PermissionRequiredError(
+            "GRAPH_SCOPE_UNVERIFIABLE", "Token kapsamı doğrulanamadı; bağlantı reddedildi"
+        ) from e
+    scopes = set(str(claims.get("scp", "")).split())
+    if claims.get("roles") or scopes - _HARMLESS_SCOPES - {REQUIRED_ROLE}:
+        raise PermissionRequiredError(
+            "GRAPH_SCOPE_TOO_BROAD", "Uygulamada izin verilenden geniş yetki var; bağlantı reddedildi"
+        )
+    if REQUIRED_ROLE not in scopes:
+        raise PermissionRequiredError("GRAPH_CONSENT_MISSING", "Bağlantı yetkisi bekleniyor (onay yok)")
 
 
 class MsalTokenProvider:
@@ -74,14 +102,18 @@ class GraphSource:
             if not _ID.match(v):
                 raise ProcessingError("GRAPH_NOT_CONFIGURED", "Drive ID / Folder ID yapılandırılmadı")
         self._s, self._sleep = s, sleep
-        self._token = token_provider or MsalTokenProvider(s)
+        self._delegated = s.graph_auth == "delegated"
+        self._token = token_provider or (delegated_token if self._delegated else MsalTokenProvider(s))
         self._http = httpx.Client(transport=transport, timeout=httpx.Timeout(30, connect=10), follow_redirects=False)
         self._checked: str | None = None
 
     # --- yetki ---
     def _bearer(self) -> str:
         token = self._token()
-        if token != self._checked:
+        if self._delegated and token != self._checked:
+            check_scopes(token)
+            self._checked = token
+        elif token != self._checked:
             roles = granted_roles(token)
             if roles is None:
                 raise PermissionRequiredError(

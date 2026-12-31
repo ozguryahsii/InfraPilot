@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, CircleHelp, KeyRound, RefreshCw, RotateCw, Search, X } from "lucide-react";
+import { Check, CircleHelp, KeyRound, LogIn, RefreshCw, RotateCw, Search, X } from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { AuditTable } from "../components/AuditTable";
+import { useOneDrive } from "../components/FetchCases";
 import { PageTitle, useSources, useTheme } from "../components/Shell";
 import { Button, cx, Empty, ErrorState, Loading, Notice, Pagination, Panel, Tabs, Td, Th, useErrorText, useToast } from "../components/ui";
 import { api, query, type Schemas } from "../lib/api";
@@ -12,6 +13,33 @@ import { useSession } from "../lib/session";
 
 const Row = ({ label, children }: { label: string; children: ReactNode }) => <div className="min-w-0"><dt className="text-[13px] text-dim">{label}</dt><dd className="[overflow-wrap:anywhere]">{children}</dd></div>;
 const q2 = <T,>(x: { isPending: boolean; isError: boolean; error: unknown; data?: T; refetch: () => void }, f: (d: T) => ReactNode) => (x.isPending ? <Loading /> : x.isError ? <ErrorState error={x.error} retry={x.refetch} /> : f(x.data as T));
+
+type Conn = NonNullable<Schemas["SourceOut"]["connection"]>;
+/** Entra ve klasör kimlikleri. Sır alanı bilinçli olarak yoktur. */
+function ConnectionForm({ s, onDone }: { s: Schemas["SourceOut"]; onDone: () => void }) {
+  const { t } = useI18n();
+  const toast = useToast();
+  const qc = useQueryClient();
+  const c = s.connection;
+  const [f, setF] = useState({ client_id: c?.client_id ?? "", tenant_id: c?.tenant_id ?? "", drive_id: c?.drive_id ?? "", folder_id: c?.folder_id ?? "", outside_item_id: c?.outside_item_id ?? "", senders: c?.senders.join("\n") ?? "", auto_sync: !!c?.auto_sync, auto_analyze: !!c?.auto_analyze });
+  const save = useMutation({
+    mutationFn: () => api(`/soc/sources/${s.id}/connection`, { method: "PUT", body: { ...f, outside_item_id: f.outside_item_id.trim() || null, senders: f.senders.split("\n").map((x) => x.trim()).filter(Boolean) } satisfies Conn }),
+    onSuccess: () => { toast(t("common.saved")); ["sources", "onedrive"].forEach((k) => qc.invalidateQueries({ queryKey: [k] })); onDone(); },
+  });
+  const guid = "[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}";
+  const field = (k: "client_id" | "tenant_id" | "drive_id" | "folder_id" | "outside_item_id", pattern: string, title: string) => <label className="block"><span className="mb-1.5 block">{t(`form.${k}`)}</span><input className="field font-mono text-[13px]" required={k !== "outside_item_id"} pattern={pattern} title={title} autoComplete="off" spellCheck={false} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value.trim() })} /><span className="text-[13px] text-dim">{t(`form.${k}.hint`)}</span></label>;
+  return (
+    <form className="mt-4 max-w-2xl space-y-4 border-t border-line pt-4" onSubmit={(e: FormEvent) => { e.preventDefault(); save.mutate(); }}>
+      <p className="text-dim">{t("form.intro")}</p>
+      {field("client_id", guid, t("form.guid"))}{field("tenant_id", guid, t("form.guid"))}
+      {field("drive_id", "[A-Za-z0-9!_.\\-]{3,300}", t("form.item"))}{field("folder_id", "[A-Za-z0-9!_.\\-]{3,300}", t("form.item"))}{field("outside_item_id", "[A-Za-z0-9!_.\\-]{3,300}", t("form.item"))}
+      <label className="block"><span className="mb-1.5 block">{t("form.senders")}</span><textarea className="field h-20 py-2" required value={f.senders} onChange={(e) => setF({ ...f, senders: e.target.value })} /><span className="text-[13px] text-dim">{t("form.senders.hint")}</span></label>
+      {(["auto_sync", "auto_analyze"] as const).map((k) => <label key={k} className="flex items-start gap-2"><input type="checkbox" className="mt-0.5 size-4 accent-(--accent)" checked={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.checked })} /><span>{t(`form.${k}`)}<span className="block text-[13px] text-dim">{t(`form.${k}.hint`)}</span></span></label>)}
+      {save.isError && <ErrorState error={save.error} />}
+      <div className="flex gap-2"><Button type="submit" variant="primary" busy={save.isPending}>{t("common.save")}</Button><Button variant="ghost" onClick={onDone}>{t("common.cancel")}</Button></div>
+    </form>
+  );
+}
 
 function SourceCard({ s }: { s: Schemas["SourceOut"] }) {
   const { t, lang } = useI18n();
@@ -26,24 +54,34 @@ function SourceCard({ s }: { s: Schemas["SourceOut"] }) {
   const sync = useMutation({ mutationFn: () => api<Schemas["JobRef"]>(`/soc/sources/${s.id}/sync`, { method: "POST" }), onSuccess: (r) => { toast(t(r.queued ? "conn.synced" : "conn.syncing")); setTimeout(() => { refresh(); qc.invalidateQueries({ queryKey: ["incidents"] }); qc.invalidateQueries({ queryKey: ["metrics"] }); }, 3000); }, onError });
   const upd = useMutation({ mutationFn: (b: object) => api(`/soc/sources/${s.id}`, { method: "PATCH", body: b }), onSuccess: () => { toast(t("common.saved")); refresh(); }, onError });
   const graph = s.kind === "graph";
+  const { state: od, connect, leave } = useOneDrive();
+  const own = s.own_signin;
+  const [edit, setEdit] = useState(false);
+  const editable = graph && can("source:manage") && s.connection_locked !== "server";
   const checks = (s.last_test?.checks ?? []) as { name: string; ok: boolean | null; code?: string }[];
   return (
     <Panel title={s.name} actions={<span className={cx("inline-flex items-center gap-1.5", s.health === "error" || s.health === "permission_required" ? "text-danger-ink" : s.health === "connected" ? "" : "text-dim")}>{s.health === "connected" ? <Check size={15} className="text-ok" aria-hidden /> : s.health === "not_configured" ? <CircleHelp size={15} aria-hidden /> : <X size={15} aria-hidden />}{code("health", s.health)}</span>}>
-      <p className="mb-4 max-w-[75ch] text-dim">{t(graph ? "conn.graphIntro" : "conn.mockIntro")}</p>
+      <p className="mb-4 max-w-[75ch] text-dim">{t(own ? "conn.ownIntro" : graph ? "conn.graphIntro" : "conn.mockIntro")}</p>
       {s.health_detail && s.health !== "connected" && <div className="mb-4"><Notice tone="warn">{s.health_detail}</Notice></div>}
+      {editable && s.connection_locked === "pseudonym_key" && <div className="mb-4"><Notice>{t("form.needKey")}</Notice></div>}
       {s.pending_demo_items && <div className="mb-4"><Notice>{t("conn.pending")}</Notice></div>}
       <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
-        {graph && <><Row label={t("conn.access")}>{t("conn.accessValue")}</Row>{["tenant", "drive", "folder"].map((k) => <Row key={k} label={t(`conn.${k}`)}>{s.identifiers[k] || <span className="text-dim">{t("health.not_configured")}</span>}</Row>)}</>}
+        {graph && <><Row label={t("conn.access")}>{t(own ? "conn.accessOwn" : "conn.accessValue")}</Row>{["tenant", "drive", "folder"].map((k) => <Row key={k} label={t(`conn.${k}`)}>{s.identifiers[k] || <span className="text-dim">{t("health.not_configured")}</span>}</Row>)}</>}
         <Row label={t("conn.last")}>{dateTime(s.last_sync_at, lang) || t("common.never")}</Row><Row label={t("conn.lastOk")}>{dateTime(s.last_success_at, lang) || t("common.never")}</Row>
-        <Row label={t("conn.interval")}>{can("source:manage") ? <select aria-label={t("conn.interval")} className="mt-0.5 h-8 rounded-control border border-line bg-bg px-2" value={s.poll_seconds} disabled={upd.isPending} onChange={(e) => upd.mutate({ poll_seconds: +e.target.value })}>{[...new Set([120, 180, 240, 300, s.poll_seconds])].sort((a, b) => a - b).map((n) => <option key={n} value={n}>{t("conn.seconds", { n })}</option>)}</select> : t("conn.seconds", { n: s.poll_seconds })}</Row>
+        {own && !s.auto_sync ? <Row label={t("conn.interval")}>{t("conn.manual")}</Row> : <Row label={t("conn.interval")}>{can("source:manage") ? <select aria-label={t("conn.interval")} className="mt-0.5 h-8 rounded-control border border-line bg-bg px-2" value={s.poll_seconds} disabled={upd.isPending} onChange={(e) => upd.mutate({ poll_seconds: +e.target.value })}>{[...new Set([120, 180, 240, 300, s.poll_seconds])].sort((a, b) => a - b).map((n) => <option key={n} value={n}>{t("conn.seconds", { n })}</option>)}</select> : t("conn.seconds", { n: s.poll_seconds })}</Row>}
+        {own && <Row label={t("conn.analysis")}>{t(s.auto_analyze ? "conn.analysisAuto" : "conn.analysisManual")}</Row>}
       </dl>
       {s.last_test && <div className="mt-4 border-t border-line pt-3"><p className="text-dim">{t("conn.testResult")}: {dateTime(String(s.last_test.at), lang)}</p>
         <ul className="mt-1.5 space-y-1">{checks.map((c) => <li key={c.name} className="flex flex-wrap items-center gap-2">{c.ok ? <Check size={15} className="text-ok" aria-hidden /> : c.ok === false ? <X size={15} className="text-danger-ink" aria-hidden /> : <CircleHelp size={15} className="text-dim" aria-hidden />}{code("check", c.name)}<span className="text-dim">{t(c.ok ? "check.ok" : c.ok === false ? "check.fail" : "check.unknown")}{c.code && !c.ok ? `, ${code("err", c.code)}` : ""}</span></li>)}</ul></div>}
       <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4">
-        {can("source:manage") && <Button onClick={() => test.mutate()} busy={test.isPending}>{t("conn.test")}</Button>}
-        {can("job:retry") && <Button onClick={() => sync.mutate()} busy={sync.isPending} disabled={!s.enabled || s.health === "not_configured"}><RefreshCw size={14} aria-hidden />{t("conn.sync")}</Button>}
-        <label className="ml-auto flex items-center gap-2"><input type="checkbox" className="size-4 accent-(--accent)" checked={s.enabled} disabled={!can("source:manage") || upd.isPending} onChange={(e) => upd.mutate({ enabled: e.target.checked })} />{t("conn.enabled")}</label>
+        {own && can("job:retry") && od && !od.signed_in && <Button variant="primary" onClick={() => connect.mutate()} busy={connect.isPending}><LogIn size={14} aria-hidden />{t("onedrive.connect")}</Button>}
+        {can("source:manage") && (!graph || !editable || own) && (!own || od?.signed_in) && <Button onClick={() => test.mutate()} busy={test.isPending}>{t("conn.test")}</Button>}
+        {can("job:retry") && (!graph || !editable || own) && (!own || od?.signed_in) && <Button onClick={() => sync.mutate()} busy={sync.isPending} disabled={!s.enabled || (!own && s.health === "not_configured")}><RefreshCw size={14} aria-hidden />{t("conn.sync")}</Button>}
+        {editable && !edit && <Button variant={own ? "default" : "primary"} disabled={s.connection_locked === "pseudonym_key"} onClick={() => setEdit(true)}>{t(own ? "form.edit" : "form.open")}</Button>}
+        {own && od?.signed_in && <span className="flex flex-wrap items-center gap-x-3 text-[13px] text-dim"><span className="[overflow-wrap:anywhere]">{t("onedrive.account", { name: od.account ?? "" })}</span><button type="button" className="text-accent hover:underline" onClick={() => leave.mutate()}>{t("onedrive.leave")}</button></span>}
+        <label className="ml-auto flex items-center gap-2"><input type="checkbox" className="size-4 accent-(--accent)" checked={s.enabled} disabled={!can("source:manage") || upd.isPending} onChange={(e) => upd.mutate({ enabled: e.target.checked })} />{t(own ? "conn.sourceOn" : "conn.enabled")}</label>
       </div>
+      {edit && <ConnectionForm s={s} onDone={() => setEdit(false)} />}
     </Panel>
   );
 }

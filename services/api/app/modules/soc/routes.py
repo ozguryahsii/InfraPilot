@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy import ColumnElement, Text, case, cast, exists, func, or_, select
 from sqlalchemy.orm import Session, aliased
 
-from app.core import audit
+from app.core import audit, onedrive_auth
 from app.core.auth import Principal, require
 from app.core.config import Settings, get_settings
 from app.core.db import get_db
@@ -28,6 +28,7 @@ from app.core.models import (
     User,
     utcnow,
 )
+from app.integrations.graph.connection import effective
 from app.modules.soc import metrics as metrics_mod
 from app.modules.soc import reviews, schemas
 from app.modules.soc.analysis import preview
@@ -383,7 +384,9 @@ def view_raw(
         reason=reviews._mask(db, inc, s, body.reason)[0],
     )
     db.commit()  # okuma başarısız olsa da erişim denemesi kayıtlı kalır
-    mail = parse_eml(build_source(db.get_one(Source, item.source_id), s).read(item.item_id, s.max_eml_bytes), s)
+    with onedrive_auth.use(onedrive_auth.key_for(p)):
+        data = build_source(db.get_one(Source, item.source_id), s).read(item.item_id, s.max_eml_bytes)
+    mail = parse_eml(data, s)
     text = "\n".join([*(f"{k}: {v}" for k, v in mail.fields.items()), "", mail.description])
     response.headers["Cache-Control"] = "no-store"
     return schemas.RawOut(version=ver.version, subject=mail.subject, text=text[:100_000], truncated=len(text) > 100_000)
@@ -427,8 +430,19 @@ def hide(v: str) -> str:
     return "" if not v else v[:4] + "…" + v[-3:] if len(v) > 10 else "•••"
 
 
-def source_out(src: Source, s: Settings) -> schemas.SourceOut:
-    ids = {}
+def source_out(src: Source, s: Settings, p: Principal) -> schemas.SourceOut:
+    ids: dict[str, str] = {}
+    conn = locked = None
+    if src.kind == "graph":
+        locked = "server" if s.graph_enabled else None if s.own_pseudonym_key else "pseudonym_key"
+        if not locked and p.can("source:manage") and (c := src.config.get("connection")):
+            conn = schemas.GraphConnection(
+                **c,
+                senders=src.config.get("sender_allowlist", []),
+                auto_sync=src.config.get("auto_sync", False),
+                auto_analyze=src.config.get("auto_analyze", False),
+            )
+        s = effective(src, s)
     if src.kind == "graph":
         ids = {"tenant": hide(s.graph_tenant_id), "drive": hide(s.graph_drive_id), "folder": hide(s.graph_folder_id)}
     return schemas.SourceOut(
@@ -451,6 +465,11 @@ def source_out(src: Source, s: Settings) -> schemas.SourceOut:
         },
         identifiers=ids,
         pending_demo_items=bool(src.kind == "mock" and src.config.get("release_on_sync")),
+        own_signin=src.kind == "graph" and s.graph_delegated,
+        auto_sync=bool(src.config.get("auto_sync")),
+        auto_analyze=src.config.get("auto_analyze") is not False,
+        connection=conn,
+        connection_locked=locked,
     )
 
 
@@ -459,7 +478,7 @@ def list_sources(
     p: Principal = Read, db: Session = Depends(get_db), s: Settings = Depends(get_settings)
 ) -> list[schemas.SourceOut]:
     return [
-        source_out(x, s)
+        source_out(x, s, p)
         for x in db.scalars(
             select(Source).where(Source.organization_id == p.org_id).order_by(Source.kind.desc(), Source.name)
         )
@@ -488,7 +507,53 @@ def update_source(
         object_id=src.id,
         **changes,
     )
-    return source_out(src, s)
+    return source_out(src, s, p)
+
+
+@router.put("/sources/{sid}/connection")
+def set_connection(
+    sid: UUID,
+    body: schemas.GraphConnection,
+    p: Principal = Depends(require("source:manage")),
+    db: Session = Depends(get_db),
+    s: Settings = Depends(get_settings),
+) -> schemas.SourceOut:
+    """OneDrive kimliklerini kaydeder. Sır kabul edilmez; okuma yine kullanıcının Microsoft oturumunu ister."""
+    src = _source(db, p, sid)
+    if src.kind != "graph":
+        raise HTTPException(409, "Bu kaynak OneDrive bağlantısı değil")
+    if s.graph_enabled:
+        raise HTTPException(409, "OneDrive bağlantısı sunucu ayarından yönetiliyor")
+    if not s.own_pseudonym_key:
+        raise HTTPException(409, "Önce sunucuda kendi PSEUDONYM_KEY değerinizi tanımlayın")
+    new = body.model_dump(exclude={"senders", "auto_analyze", "auto_sync"})
+    if body.auto_sync != src.config.get("auto_sync", False):
+        onedrive_auth.forget_all()  # düzenli eşitleme ayrı bir Microsoft onayı ister
+    changed = sorted(k for k, v in new.items() if v != (src.config.get("connection") or {}).get(k))
+    src.config = {
+        **src.config,
+        "connection": new,
+        "sender_allowlist": [x.lower() for x in body.senders],
+        "auto_sync": body.auto_sync,
+        "auto_analyze": body.auto_analyze,
+    }
+    if changed:
+        src.health, src.health_detail, src.last_test = "permission_required", "Microsoft oturumu bekleniyor", None
+        onedrive_auth.forget_all()  # eski uygulama ya da klasör için alınmış oturumlar
+    audit.record(
+        db,
+        "source.updated",
+        org_id=p.org_id,
+        actor=p.name,
+        actor_id=p.user_id,
+        object_type="source",
+        object_id=src.id,
+        changed=changed,
+        auto_sync=body.auto_sync,
+        auto_analyze=body.auto_analyze,
+        senders=len(body.senders),
+    )
+    return source_out(src, s, p)
 
 
 @router.post("/sources/{sid}/test")
@@ -502,7 +567,8 @@ def test_source(
 
     src = _source(db, p, sid)
     try:
-        r = build_source(src, s).test()
+        with onedrive_auth.use(onedrive_auth.key_for(p)):
+            r = build_source(src, s).test()
         health, detail, checks = r.health, r.detail, r.checks
     except ProcessingError as e:
         health, detail, checks = "not_configured" if e.code == "GRAPH_NOT_CONFIGURED" else "error", e.message, []
@@ -519,7 +585,7 @@ def test_source(
         health=health,
         checks=checks,
     )
-    return source_out(src, s)
+    return source_out(src, s, p)
 
 
 @router.post("/sources/{sid}/sync", status_code=202)
@@ -532,8 +598,12 @@ def sync(
     src = _source(db, p, sid)
     if not src.enabled:
         raise HTTPException(409, "Kaynak devre dışı")
-    if src.kind == "graph" and not s.graph_enabled:
+    eff = effective(src, s)
+    if src.kind == "graph" and not eff.graph_enabled:
         raise HTTPException(409, "OneDrive bağlantısı henüz yapılandırılmadı")
+    delegated = src.kind == "graph" and eff.graph_delegated
+    if delegated and not onedrive_auth.current(onedrive_auth.key_for(p)):
+        raise HTTPException(409, "Önce OneDrive için Microsoft hesabınızla oturum açın")
     job = queue.enqueue(
         db,
         org_id=p.org_id,
@@ -541,7 +611,7 @@ def sync(
         dedupe_key=f"sync:{src.id}",
         source_id=src.id,
         requested_by=p.user_id,
-        max_attempts=s.job_max_attempts,
+        max_attempts=1 if delegated else s.job_max_attempts,
     )
     audit.record(
         db,
@@ -552,6 +622,9 @@ def sync(
         object_type="source",
         object_id=src.id,
     )
+    if delegated:
+        db.commit()  # iş görünür olmadan çalıştırıcı başlamasın
+        onedrive_auth.run_sync(src.id, onedrive_auth.key_for(p), s)
     return schemas.JobRef(job_id=job, queued=job is not None)
 
 
@@ -603,6 +676,7 @@ def list_jobs(
         base.order_by(j.created_at.desc(), j.id).offset((page - 1) * page_size).limit(page_size)
     ):
         o = schemas.JobOut.model_validate(job)
+        o.new_items = (job.payload or {}).get("new_items")
         if item:
             o.item_name, o.item_remote_id, o.item_state, o.item_error = (
                 item.name,

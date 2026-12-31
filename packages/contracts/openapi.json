@@ -500,6 +500,73 @@
     "title": "EvidenceVersionOut",
     "type": "object"
    },
+   "GraphConnection": {
+    "additionalProperties": false,
+    "properties": {
+     "auto_analyze": {
+      "default": false,
+      "title": "Auto Analyze",
+      "type": "boolean"
+     },
+     "auto_sync": {
+      "default": false,
+      "title": "Auto Sync",
+      "type": "boolean"
+     },
+     "client_id": {
+      "pattern": "^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$",
+      "title": "Client Id",
+      "type": "string"
+     },
+     "drive_id": {
+      "pattern": "^[A-Za-z0-9!_.\\-]{3,300}$",
+      "title": "Drive Id",
+      "type": "string"
+     },
+     "folder_id": {
+      "pattern": "^[A-Za-z0-9!_.\\-]{3,300}$",
+      "title": "Folder Id",
+      "type": "string"
+     },
+     "outside_item_id": {
+      "anyOf": [
+       {
+        "pattern": "^[A-Za-z0-9!_.\\-]{3,300}$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Outside Item Id"
+     },
+     "senders": {
+      "items": {
+       "maxLength": 254,
+       "pattern": "^[^@\\s]*@[^@\\s]+\\.[^@\\s]+$",
+       "type": "string"
+      },
+      "maxItems": 20,
+      "minItems": 1,
+      "title": "Senders",
+      "type": "array"
+     },
+     "tenant_id": {
+      "pattern": "^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$",
+      "title": "Tenant Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "tenant_id",
+     "client_id",
+     "drive_id",
+     "folder_id",
+     "senders"
+    ],
+    "title": "GraphConnection",
+    "type": "object"
+   },
    "HTTPValidationError": {
     "properties": {
      "detail": {
@@ -1032,6 +1099,17 @@
      "max_attempts": {
       "title": "Max Attempts",
       "type": "integer"
+     },
+     "new_items": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "New Items"
      },
      "run_after": {
       "format": "date-time",
@@ -1589,6 +1667,61 @@
      "created_at"
     ],
     "title": "NoteOut",
+    "type": "object"
+   },
+   "OneDriveLogin": {
+    "properties": {
+     "url": {
+      "title": "Url",
+      "type": "string"
+     }
+    },
+    "required": [
+     "url"
+    ],
+    "title": "OneDriveLogin",
+    "type": "object"
+   },
+   "OneDriveLoginIn": {
+    "properties": {
+     "back": {
+      "default": "/soc/incidents",
+      "maxLength": 80,
+      "title": "Back",
+      "type": "string"
+     }
+    },
+    "title": "OneDriveLoginIn",
+    "type": "object"
+   },
+   "OneDriveStatus": {
+    "properties": {
+     "account": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Account"
+     },
+     "delegated": {
+      "title": "Delegated",
+      "type": "boolean"
+     },
+     "signed_in": {
+      "title": "Signed In",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "delegated",
+     "signed_in",
+     "account"
+    ],
+    "title": "OneDriveStatus",
     "type": "object"
    },
    "PolicyIn": {
@@ -2200,6 +2333,35 @@
    },
    "SourceOut": {
     "properties": {
+     "auto_analyze": {
+      "title": "Auto Analyze",
+      "type": "boolean"
+     },
+     "auto_sync": {
+      "title": "Auto Sync",
+      "type": "boolean"
+     },
+     "connection": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/GraphConnection"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "connection_locked": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Connection Locked"
+     },
      "enabled": {
       "title": "Enabled",
       "type": "boolean"
@@ -2287,6 +2449,10 @@
       ],
       "title": "Next Poll At"
      },
+     "own_signin": {
+      "title": "Own Signin",
+      "type": "boolean"
+     },
      "pending_demo_items": {
       "title": "Pending Demo Items",
       "type": "boolean"
@@ -2314,7 +2480,12 @@
      "next_poll_at",
      "last_test",
      "identifiers",
-     "pending_demo_items"
+     "pending_demo_items",
+     "own_signin",
+     "auto_sync",
+     "auto_analyze",
+     "connection",
+     "connection_locked"
     ],
     "title": "SourceOut",
     "type": "object"
@@ -2855,6 +3026,82 @@
      }
     },
     "summary": "Modules",
+    "tags": [
+     "platform"
+    ]
+   }
+  },
+  "/api/v1/onedrive": {
+   "get": {
+    "operationId": "status_api_v1_onedrive_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OneDriveStatus"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Status",
+    "tags": [
+     "platform"
+    ]
+   }
+  },
+  "/api/v1/onedrive/login": {
+   "post": {
+    "operationId": "login_api_v1_onedrive_login_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OneDriveLoginIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OneDriveLogin"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Login",
+    "tags": [
+     "platform"
+    ]
+   }
+  },
+  "/api/v1/onedrive/logout": {
+   "post": {
+    "operationId": "logout_api_v1_onedrive_logout_post",
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Logout",
     "tags": [
      "platform"
     ]
@@ -4222,6 +4469,60 @@
      }
     },
     "summary": "Update Source",
+    "tags": [
+     "soc"
+    ]
+   }
+  },
+  "/api/v1/soc/sources/{sid}/connection": {
+   "put": {
+    "description": "OneDrive kimliklerini kaydeder. Sır kabul edilmez; okuma yine kullanıcının Microsoft oturumunu ister.",
+    "operationId": "set_connection_api_v1_soc_sources__sid__connection_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "sid",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Sid",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/GraphConnection"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SourceOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Set Connection",
     "tags": [
      "soc"
     ]

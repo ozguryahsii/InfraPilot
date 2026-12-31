@@ -41,6 +41,9 @@ class Settings(BaseSettings):
 
     # Microsoft Graph (yalnız sunucu yapılandırması; UI'dan değiştirilemez)
     graph_enabled: bool = False
+    # application: sertifikalı uygulama kimliği, arka planda çalışır.
+    # delegated: yalnız oturum açan kişinin yetkisiyle ve yalnız düğmeye basınca çalışır; sır gerekmez.
+    graph_auth: Literal["application", "delegated"] = "application"
     graph_tenant_id: str = ""
     graph_client_id: str = ""
     graph_certificate_ref: str = "graph_certificate.pem"
@@ -73,6 +76,15 @@ class Settings(BaseSettings):
         return {h.strip().lower() for h in self.egress_allowed_hosts.split(",") if h.strip()}
 
     @property
+    def own_pseudonym_key(self) -> bool:
+        """Gerçek veri, depodaki herkesin bildiği demo anahtarıyla işlenmez."""
+        return self.app_env != "demo" or (self.pseudonym_key != DEMO_PSEUDONYM_KEY and len(self.pseudonym_key) >= 32)
+
+    @property
+    def graph_delegated(self) -> bool:
+        return self.graph_enabled and self.graph_auth == "delegated"
+
+    @property
     def is_demo(self) -> bool:
         return self.app_env in ("demo", "test")
 
@@ -88,6 +100,8 @@ class Settings(BaseSettings):
                 raise ValueError("Üretimde en az 32 karakterlik gizli PSEUDONYM_KEY zorunludur")
             if not self.cookie_secure or not self.public_origin.startswith("https://"):
                 raise ValueError("Üretimde COOKIE_SECURE=true ve https PUBLIC_ORIGIN zorunludur")
+        if self.graph_enabled and not self.own_pseudonym_key:
+            raise ValueError("OneDrive bağlantısı için kendi PSEUDONYM_KEY değerinizi girin (openssl rand -hex 32)")
         if self.auth_mode == "oidc" and not (self.oidc_tenant_id and self.oidc_client_id):
             raise ValueError("OIDC için OIDC_TENANT_ID ve OIDC_CLIENT_ID gerekir")
         return self

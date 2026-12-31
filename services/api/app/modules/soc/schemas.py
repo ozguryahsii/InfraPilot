@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -185,6 +185,7 @@ class JobRef(BaseModel):
 
 class JobOut(Out):
     id: UUID
+    new_items: int | None = None
     kind: str
     state: str
     attempts: int
@@ -210,6 +211,23 @@ class JobPage(BaseModel):
     page_size: int
 
 
+_GUID = r"^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$"
+_ITEM = r"^[A-Za-z0-9!_.\-]{3,300}$"
+
+
+class GraphConnection(In):
+    tenant_id: str = Field(pattern=_GUID)
+    client_id: str = Field(pattern=_GUID)
+    drive_id: str = Field(pattern=_ITEM)
+    folder_id: str = Field(pattern=_ITEM)
+    outside_item_id: str | None = Field(None, pattern=_ITEM)
+    senders: list[Annotated[str, Field(pattern=r"^[^@\s]*@[^@\s]+\.[^@\s]+$", max_length=254)]] = Field(
+        min_length=1, max_length=20
+    )
+    auto_sync: bool = False  # açıkken kaynak, seçili aralıkla kendiliğinden eşitlenir
+    auto_analyze: bool = False  # kapalıyken AI'ya yalnız "Yorumla" düğmesiyle gönderilir
+
+
 class SourceOut(BaseModel):
     id: UUID
     kind: str
@@ -225,6 +243,11 @@ class SourceOut(BaseModel):
     last_test: dict[str, Any] | None
     identifiers: dict[str, str]
     pending_demo_items: bool
+    own_signin: bool
+    auto_sync: bool
+    auto_analyze: bool
+    connection: GraphConnection | None
+    connection_locked: str | None
 
 
 class SourceIn(In):

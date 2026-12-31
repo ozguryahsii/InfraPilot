@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { BookOpenText, ChartNoAxesCombined, ChevronDown, CloudOff, Cloud, GraduationCap, HeartPulse, Languages, LayoutDashboard, LifeBuoy, ListTree, LogOut, type LucideIcon, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Server, Settings, ShieldHalf, Sun, Wrench } from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { OneDriveReturn } from "./FetchCases";
 import { api, type Schemas } from "../lib/api";
 import { dateTime } from "../lib/format";
 import { useCode, useI18n } from "../lib/i18n";
@@ -121,6 +122,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-dvh">
+      <OneDriveReturn />
       <a href="#main" className="sr-only z-50 rounded-control bg-accent px-3 py-2 text-on-accent focus:not-sr-only focus:fixed focus:top-2 focus:left-2">{t("nav.skip")}</a>
       <aside className={cx("sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-line bg-panel lg:flex", mini ? "w-[64px]" : "w-[244px]")}>
         {brand}<Nav mini={mini} />
