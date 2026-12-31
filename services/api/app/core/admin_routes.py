@@ -9,7 +9,7 @@ from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.ai import registry
-from app.core import audit
+from app.core import audit, copilot_auth
 from app.core.auth import Principal, current_user, require
 from app.core.config import Settings, get_settings
 from app.core.db import get_db
@@ -65,6 +65,7 @@ def list_audit(
 # --- AI sağlayıcısı ---
 def _provider_out(name: str, cfg: ProviderConfig | None, s: Settings, p: Principal) -> schemas.ProviderOut:
     meta: dict[str, Any] = registry.CATALOG[name]
+    show_ids = p.can("provider:manage")
     shadow = cfg or ProviderConfig(
         provider=name, model=meta["default_model"], endpoint=None, secret_ref=None, egress_approved=False
     )
@@ -76,6 +77,8 @@ def _provider_out(name: str, cfg: ProviderConfig | None, s: Settings, p: Princip
         endpoint=shadow.endpoint,
         secret_ref=shadow.secret_ref,
         secret_present=bool(s.read_secret(shadow.secret_ref or "")),
+        tenant_id=(shadow.options or {}).get("tenant_id") if show_ids else None,
+        client_id=(shadow.options or {}).get("client_id") if show_ids else None,
         is_active=bool(cfg and cfg.is_active),
         egress_approved=shadow.egress_approved,
         approval_note=shadow.approval_note,
@@ -113,9 +116,12 @@ def update_provider(
             organization_id=p.org_id, provider=name, model=meta["default_model"], egress_approved=False, is_active=False
         )
         db.add(cfg)
-    before = (cfg.model, cfg.endpoint)
+    before = (cfg.model, cfg.endpoint, dict(cfg.options or {}))
     if name != "mock":
-        if body.model is not None:
+        if name == "copilot":
+            ids = {k: v for k in ("tenant_id", "client_id") if (v := getattr(body, k))}
+            cfg.options = {**(cfg.options or {}), **ids}
+        elif body.model is not None:
             cfg.model = body.model
         if body.endpoint is not None and name == "openai_compatible":
             u = urlsplit(body.endpoint)
@@ -126,7 +132,10 @@ def update_provider(
             cfg.endpoint = body.endpoint or None
         if body.secret_ref is not None:
             cfg.secret_ref = body.secret_ref
-        if (cfg.model, cfg.endpoint) != before and cfg.egress_approved and body.egress_approved is not True:
+        changed = (cfg.model, cfg.endpoint, dict(cfg.options or {})) != before
+        if name == "copilot" and changed:
+            copilot_auth.SIGNIN.forget_all()  # eski uygulama kaydıyla alınmış oturumlar
+        if changed and cfg.egress_approved and body.egress_approved is not True:
             cfg.egress_approved, cfg.approved_at = False, None  # onay belirli uç nokta ve modele aittir
         if body.egress_approved is True:
             if len(body.approval_note or "") < 10:

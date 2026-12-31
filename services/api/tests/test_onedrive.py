@@ -31,8 +31,8 @@ def org(make_org, settings, monkeypatch):
     settings.graph_tenant_id, settings.graph_client_id = TENANT, CLIENT
     settings.graph_drive_id, settings.graph_folder_id = "b!DRIVE", "FOLDER"
     settings.graph_sender_allowlist = SENDER
-    onedrive_auth._tokens.clear()
-    onedrive_auth._pending.clear()
+    onedrive_auth.SIGNIN.tokens.clear()
+    onedrive_auth.SIGNIN.pending.clear()
     o = make_org("a")
     monkeypatch.setattr(ingest, "build_source", real_build)
     with session_scope() as db:
@@ -91,10 +91,10 @@ def test_signin_asks_only_for_the_selected_folder(org):
     assert q["redirect_uri"].endswith("/api/v1/onedrive/callback")
     assert c.get(OD).json() == {"delegated": True, "signed_in": True, "account": "ben@kurum.example"}
     assert org.client("analyst").get(OD).json()["signed_in"] is False
-    token = next(iter(onedrive_auth._tokens.values())).value
+    token = next(iter(onedrive_auth.SIGNIN.tokens.values())).value
     assert token not in dump() and "ben@kurum.example" not in dump() and token not in c.get(OD).text
     c.post("/api/v1/auth/logout")
-    assert onedrive_auth._tokens == {}
+    assert onedrive_auth.SIGNIN.tokens == {}
 
 
 @pytest.mark.parametrize(
@@ -184,7 +184,7 @@ def test_connection_is_entered_on_screen(org, settings):
     with session_scope() as db:
         assert db.scalar(select(Source.health).where(Source.id == org.graph_id)) == "connected"
     admin.put(url + "/connection", json=body | {"folder_id": "BASKA"})
-    assert onedrive_auth._tokens == {}
+    assert onedrive_auth.SIGNIN.tokens == {}
 
 
 @pytest.fixture
@@ -197,7 +197,7 @@ def screen(org, settings):
         return org.client("admin").put(f"{S}/sources/{org.graph_id}/connection", json=body | kw).json()
 
     yield save
-    onedrive_auth.forget_all()
+    onedrive_auth.SIGNIN.forget_all()
     until(lambda: not onedrive_auth._polling and not onedrive_auth._syncing)
 
 
@@ -243,7 +243,7 @@ def test_interval_sync_outlives_the_session_and_stops_on_disconnect(org, screen,
     assert c2.get(f"{S}/jobs?kind=analyze").json()["total"] == 1  # otomatik yorumlama açık
     c2.post(OD + "/logout")
     until(lambda: not onedrive_auth._polling)
-    assert onedrive_auth._tokens == {} and not c2.get(OD).json()["signed_in"]
+    assert onedrive_auth.SIGNIN.tokens == {} and not c2.get(OD).json()["signed_in"]
 
 
 def test_refused_or_widened_renewal_drops_the_connection(org, screen, monkeypatch):
@@ -255,7 +255,7 @@ def test_refused_or_widened_renewal_drops_the_connection(org, screen, monkeypatc
         onedrive_auth, "onedrive_http", lambda: httpx.Client(transport=httpx.MockTransport(lambda _: answer))
     )
     signin(c, ttl=30)
-    assert c.get(OD).json()["signed_in"] is False and onedrive_auth._tokens == {}
+    assert c.get(OD).json()["signed_in"] is False and onedrive_auth.SIGNIN.tokens == {}
     assert org.requests == []
 
 

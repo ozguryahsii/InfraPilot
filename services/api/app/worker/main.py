@@ -57,13 +57,19 @@ def schedule_polls(settings: Settings) -> None:
             src.next_poll_at = now + timedelta(seconds=src.poll_seconds)
 
 
-def run_once(settings: Settings, worker_id: str, only_source: uuid.UUID | None = None) -> bool:
+def run_once(
+    settings: Settings,
+    worker_id: str,
+    only_source: uuid.UUID | None = None,
+    copilot_org: uuid.UUID | None = None,
+) -> bool:
     with session_scope() as db:
         job = queue.claim(
             db,
             worker_id,
             settings.job_lease_seconds,
             only_source=only_source,
+            copilot_org=copilot_org,
             skip_graph=not only_source and (settings.graph_delegated or not settings.graph_enabled),
         )
         if not job:

@@ -39,6 +39,7 @@ Başka bir PostgreSQL için `TEST_OWNER_URL` verin; bu rol veritabanı oluştura
 | AI zaman aşımı ve hız sınırı | `test_ai_timeout_keeps_incident_and_retries`, `test_ai_adapters.py` | Geçti, sahte sunucuyla |
 | Graph 401, 403, 429, sayfalama, yönlendirme | `test_graph.py` | Geçti, **sahte HTTP ile** |
 | Kendi oturumuyla OneDrive: bağlanma, düğmeyle ve aralıkla çekme, token yenileme, bağlantıyı kesme | `test_onedrive.py` | Geçti, **sahte Microsoft yanıtlarıyla** |
+| Copilot: bağlanma, izin denetimi, maskeli istek, web araması kapalı, vaka dışı kaynaklı yanıtın reddi, otomatik yorumlama | `test_copilot.py` | Geçti, **sahte Microsoft yanıtlarıyla** |
 | Dosya değişikliği, yeniden deneme, tekrar | `test_pipeline.py` | Geçti |
 | Bozuk ve büyük dosya | `test_parsing.py`, `test_bad_files_do_not_create_incidents` | Geçti |
 | Her etkin düğme ve filtre | `e2e/app.spec.ts` | Geçti |
@@ -47,7 +48,7 @@ Başka bir PostgreSQL için `TEST_OWNER_URL` verin; bu rol veritabanı oluştura
 
 - **Gerçek Microsoft Graph / OneDrive.** Klasör izninin alt dosyalara geçişi dahil. Kontrol listesi: [GRAPH-SETUP](GRAPH-SETUP.md#kabul-testi).
 - **Gerçek Entra ID girişi.** Akış yazıldı, bir tenant ile denenmedi.
-- **Gerçek AI modeli.** Değerlendirme kalitesi hakkında bir iddia yok; prompt injection sonucu gerçek modelde tekrarlanmalı.
+- **Gerçek AI modeli, Microsoft 365 Copilot dahil.** Copilot API'si beta sürümdedir. Değerlendirme kalitesi hakkında bir iddia yok; prompt injection sonucu gerçek modelde tekrarlanmalı.
 - **Power Automate akışı.** Yalnız kılavuz.
 - Yük testi, yedekten dönüş, sızma testi, Safari/Firefox, ekran okuyucuyla elle deneme.
 

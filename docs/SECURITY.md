@@ -38,6 +38,14 @@ Genel IP, dış alan adı ve hash'ler analistin işi için yerelde açık kalır
 
 Beş koşulun tümü gerekir: sunucuda `EXTERNAL_AI_ENABLED`, yöneticinin notlu onayı, https uç nokta, `EGRESS_ALLOWED_HOSTS` içinde host, okunabilir anahtar dosyası. Model ya da uç nokta değişirse onay düşer.
 
+### Microsoft 365 Copilot
+
+Anahtar dosyası yerine kullanıcının kendi oturumu kullanılır; öteki dört koşul aynen geçerlidir ve ayrıca kendi `PSEUDONYM_KEY` değeriniz gerekir. Kayıt kimlikleri değişirse onay düşer ve oturumlar kapanır.
+
+**Proje dokümanından bilinçli sapma:** doküman `Mail.Read` ve `Sites.Read.All` gibi geniş izinleri yasaklar. Microsoft bu API için yedi geniş okuma iznini birden şart koştuğundan, proje sahibi 31 Aralık 2026'da bu sağlayıcı için kabul etti. İzinler ayrı bir Entra kaydındadır; OneDrive bağlantısı bu izinlerle açılmaz. InfraPilot bu izinlerle posta, Teams ya da SharePoint'e istek göndermez, yalnız iki Copilot adresini çağırır. Yine de token çalınırsa bu verileri okuyabilir; bu yüzden yalnız bellekte tutulur.
+
+Copilot'un kurum verisine bakması kapatılamaz. Web araması her iletide kapatılır; alıntı ya da dış kaynak bildiren ve maskelenmemiş değer içeren yanıt saklanmaz ve gösterilmez. Kaynak bildirmeyen bir yanıtın yalnız vakaya dayandığı kesin değildir. Karar: [ADR 0010](ADR/0010-copilot-chat-api.md).
+
 Varsayılan Anthropic modeli 30 günlük veri saklama gerektirir ve sıfır saklama sözleşmesiyle kullanılamaz. Sözleşmenizi etkinleştirmeden önce doğrulayın. Sağlayıcı isteği reddederse başka modele otomatik geçilmez.
 
 ## Anahtar yenileme ve iptal
@@ -47,6 +55,7 @@ Varsayılan Anthropic modeli 30 günlük veri saklama gerektirir ve sıfır sakl
 | Graph sertifikası | Entra'ya yenisini ekleyin, `secrets/graph_certificate.pem` ve parmak izini değiştirin, `api` ile `worker` servislerini yeniden oluşturun, eskisini silin | Entra'da sertifikayı ya da klasör iznini kaldırın |
 | OneDrive oturumu (kullanıcı) | Yeniden bağlanın; token diskte tutulmaz | **Bağlantıyı kes**; onay için Entra'da kurumsal uygulama kaydını silin |
 | OIDC istemci sırrı | Dosyayı değiştirip `api` servisini yeniden başlatın | Entra'da sırrı silin |
+| Copilot oturumu (kullanıcı) | Yeniden bağlanın; token diskte tutulmaz | **Bağlantıyı kes**; onay için Entra'da "InfraPilot Copilot" kurumsal uygulama kaydını silin |
 | AI anahtarı | Dosyayı değiştirin | Sağlayıcıda iptal edin, `EXTERNAL_AI_ENABLED=false` |
 | `PSEUDONYM_KEY` | Yenilenirse eski vakalardaki varlıklar yenileriyle eşleşmez | Aynı |
 | Veritabanı parolaları | `ALTER ROLE … PASSWORD`, sonra `.env` | Aynı |

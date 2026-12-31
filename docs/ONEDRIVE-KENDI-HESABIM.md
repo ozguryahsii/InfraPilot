@@ -59,7 +59,7 @@ Bu atama klasörün izin mirasını keser: klasör ileride üst klasörden gelen
 | Seçenek | Açılırsa |
 |---|---|
 | Belli aralıklarla kendiliğinden çek | Microsoft'tan ayrıca süreklilik izni (`offline_access`) istenir. Okunabilen yer değişmez. Bağlantı siz InfraPilot'tan çıkınca da sürer; **Bağlantıyı kes** ile ya da uygulama yeniden başlayınca biter, sonra bir kez yeniden bağlanırsınız. |
-| Gelen vakaları kendiliğinden yorumlat | Her yeni vaka maskelenip seçili AI sağlayıcısına gider. Kapalıyken yalnız **Yorumla**'ya bastığınız vaka gider. |
+| Gelen vakaları kendiliğinden yorumlat | Her yeni vaka maskelenip seçili AI sağlayıcısına gider. Kapalıyken yalnız **Yorumla**'ya bastığınız vaka gider. Copilot kullanıyorsanız onda da süreklilik izni istenir ve bir kez yeniden bağlanırsınız. |
 
 ## 6. Bağlanın
 
@@ -74,7 +74,7 @@ Sonra **Demo Analist** ile girip *Vakalar* sayfasında **Yeni vakaları getir**'
 ## Gerçek maillere geçmeden
 
 - *Maskeleme* ekranında kurumun alan adlarını, kurum ve müşteri adlarını ekleyin.
-- Dış AI kullanacaksanız kurumun güvenlik ve veri işleme onayını alın.
+- Copilot ile yorumlatma: [COPILOT-KURULUM](COPILOT-KURULUM.md). Dış AI kullanacaksanız kurumun güvenlik ve veri işleme onayını alın.
 
 ## Geri alma
 

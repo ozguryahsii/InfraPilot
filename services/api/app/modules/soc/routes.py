@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy import ColumnElement, Text, case, cast, exists, func, or_, select
 from sqlalchemy.orm import Session, aliased
 
-from app.core import audit, onedrive_auth
+from app.core import audit, copilot_auth, onedrive_auth
 from app.core.auth import Principal, require
 from app.core.config import Settings, get_settings
 from app.core.db import get_db
@@ -313,6 +313,9 @@ def reprocess(
     db: Session = Depends(get_db),
     s: Settings = Depends(get_settings),
 ) -> schemas.JobRef:
+    own = copilot_auth.active(db, p.org_id)
+    if own and not copilot_auth.ready(p):
+        raise HTTPException(409, "Önce Copilot için Microsoft hesabınızla oturum açın")
     inc = _incident(db, p, iid, lock=True)
     job = enqueue_analysis(db, inc, s, requested_by=p.user_id)
     if job:
@@ -326,6 +329,9 @@ def reprocess(
             object_id=inc.id,
             case_no=inc.case_no,
         )
+    if own:
+        db.commit()  # iş görünür olmadan çalıştırıcı başlamasın
+        copilot_auth.kick(p, s)
     return schemas.JobRef(job_id=job, queued=job is not None)
 
 
@@ -384,7 +390,7 @@ def view_raw(
         reason=reviews._mask(db, inc, s, body.reason)[0],
     )
     db.commit()  # okuma başarısız olsa da erişim denemesi kayıtlı kalır
-    with onedrive_auth.use(onedrive_auth.key_for(p)):
+    with onedrive_auth.use(onedrive_auth.SIGNIN.key_for(p)):
         data = build_source(db.get_one(Source, item.source_id), s).read(item.item_id, s.max_eml_bytes)
     mail = parse_eml(data, s)
     text = "\n".join([*(f"{k}: {v}" for k, v in mail.fields.items()), "", mail.description])
@@ -528,7 +534,9 @@ def set_connection(
         raise HTTPException(409, "Önce sunucuda kendi PSEUDONYM_KEY değerinizi tanımlayın")
     new = body.model_dump(exclude={"senders", "auto_analyze", "auto_sync"})
     if body.auto_sync != src.config.get("auto_sync", False):
-        onedrive_auth.forget_all()  # düzenli eşitleme ayrı bir Microsoft onayı ister
+        onedrive_auth.SIGNIN.forget_all()  # düzenli eşitleme ayrı bir Microsoft onayı ister
+    if body.auto_analyze != src.config.get("auto_analyze", False):
+        copilot_auth.SIGNIN.forget_all()
     changed = sorted(k for k, v in new.items() if v != (src.config.get("connection") or {}).get(k))
     src.config = {
         **src.config,
@@ -539,7 +547,7 @@ def set_connection(
     }
     if changed:
         src.health, src.health_detail, src.last_test = "permission_required", "Microsoft oturumu bekleniyor", None
-        onedrive_auth.forget_all()  # eski uygulama ya da klasör için alınmış oturumlar
+        onedrive_auth.SIGNIN.forget_all()  # eski uygulama ya da klasör için alınmış oturumlar
     audit.record(
         db,
         "source.updated",
@@ -567,7 +575,7 @@ def test_source(
 
     src = _source(db, p, sid)
     try:
-        with onedrive_auth.use(onedrive_auth.key_for(p)):
+        with onedrive_auth.use(onedrive_auth.SIGNIN.key_for(p)):
             r = build_source(src, s).test()
         health, detail, checks = r.health, r.detail, r.checks
     except ProcessingError as e:
@@ -602,7 +610,7 @@ def sync(
     if src.kind == "graph" and not eff.graph_enabled:
         raise HTTPException(409, "OneDrive bağlantısı henüz yapılandırılmadı")
     delegated = src.kind == "graph" and eff.graph_delegated
-    if delegated and not onedrive_auth.current(onedrive_auth.key_for(p)):
+    if delegated and not onedrive_auth.SIGNIN.current(onedrive_auth.SIGNIN.key_for(p)):
         raise HTTPException(409, "Önce OneDrive için Microsoft hesabınızla oturum açın")
     job = queue.enqueue(
         db,
@@ -624,7 +632,7 @@ def sync(
     )
     if delegated:
         db.commit()  # iş görünür olmadan çalıştırıcı başlamasın
-        onedrive_auth.run_sync(src.id, onedrive_auth.key_for(p), s)
+        onedrive_auth.run_sync(src.id, onedrive_auth.SIGNIN.key_for(p), s)
     return schemas.JobRef(job_id=job, queued=job is not None)
 
 
@@ -706,6 +714,9 @@ def retry_job(
     )
     if not retryable:
         raise HTTPException(409, "Yalnız başarısız veya durdurulmuş işler yeniden denenebilir")
+    own = job.kind == "analyze" and copilot_auth.active(db, p.org_id)
+    if own and not copilot_auth.ready(p):
+        raise HTTPException(409, "Önce Copilot için Microsoft hesabınızla oturum açın")
     new = queue.enqueue(
         db,
         org_id=p.org_id,
@@ -727,6 +738,9 @@ def retry_job(
         object_id=job.id,
         kind=job.kind,
     )
+    if own:
+        db.commit()
+        copilot_auth.kick(p, s)
     return schemas.JobRef(job_id=new, queued=new is not None)
 
 

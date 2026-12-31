@@ -10,34 +10,40 @@ import { Button, useErrorText, useToast } from "./ui";
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** OneDrive klasörü kullanıcının kendi oturumuyla okunuyorsa o oturumun durumu ve işlemleri. */
-export function useOneDrive() {
+type Ms = "onedrive" | "copilot";
+const PATHS: Record<Ms, string> = { onedrive: "/onedrive", copilot: "/ai/copilot" };
+
+/** Kullanıcının kendi Microsoft oturumuyla çalışan bağlantının (OneDrive ya da Copilot) durumu ve işlemleri. */
+function useMicrosoft<T>(kind: Ms, refetchInterval?: number) {
   const { t } = useI18n();
   const toast = useToast();
   const err = useErrorText();
   const qc = useQueryClient();
   const { pathname } = useLocation();
-  const state = useQuery({ queryKey: ["onedrive"], queryFn: () => api<Schemas["OneDriveStatus"]>("/onedrive") }).data;
+  const state = useQuery({ queryKey: [kind], refetchInterval, queryFn: () => api<T>(PATHS[kind]) }).data;
   const connect = useMutation({
-    mutationFn: () => api<Schemas["OneDriveLogin"]>("/onedrive/login", { method: "POST", body: { back: pathname === "/settings" ? "/settings/connections" : pathname } }),
+    mutationFn: () => api<Schemas["SignInUrl"]>(`${PATHS[kind]}/login`, { method: "POST", body: { back: pathname === "/settings" ? "/settings/connections" : pathname } }),
     onSuccess: (x) => location.assign(x.url), onError: (e) => toast(err(e), "error"),
   });
-  const leave = useMutation({ mutationFn: () => api("/onedrive/logout", { method: "POST" }), onSuccess: () => toast(t("onedrive.left")), onError: (e) => toast(err(e), "error"), onSettled: () => qc.invalidateQueries({ queryKey: ["onedrive"] }) });
+  const leave = useMutation({ mutationFn: () => api(`${PATHS[kind]}/logout`, { method: "POST" }), onSuccess: () => toast(t(`${kind}.left`)), onError: (e) => toast(err(e), "error"), onSettled: () => qc.invalidateQueries({ queryKey: [kind] }) });
   return { state, connect, leave };
 }
+export const useOneDrive = () => useMicrosoft<Schemas["OneDriveStatus"]>("onedrive");
+export const useCopilot = () => useMicrosoft<Schemas["CopilotStatus"]>("copilot", 30_000);
 
 /** Microsoft'tan dönüşte sonucu bir kez söyler ve adresi temizler. */
-export function OneDriveReturn() {
+export function MicrosoftReturn() {
   const { t } = useI18n();
   const toast = useToast();
   const [sp, setSp] = useSearchParams();
-  const result = sp.get("onedrive");
+  const kind: Ms = sp.has("copilot") ? "copilot" : "onedrive";
+  const result = sp.get(kind);
   useEffect(() => {
     if (!result) return;
     const known = ["ok", "cancelled", "wrong_account", "no_consent", "too_broad"].includes(result);
-    toast(t(`onedrive.signin.${known ? result : "failed"}`), result === "ok" ? "ok" : "error");
+    toast(t(`${kind}.signin.${known ? result : "failed"}`), result === "ok" ? "ok" : "error");
     const n = new URLSearchParams(location.search);
-    n.delete("onedrive");
+    n.delete(kind);
     setSp(n, { replace: true });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [result]);

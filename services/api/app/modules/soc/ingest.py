@@ -21,6 +21,7 @@ from app.core.models import (
     Incident,
     KnowledgeItem,
     MaskPolicy,
+    ProviderConfig,
     Source,
     SourceItem,
     SourceItemEvent,
@@ -350,8 +351,8 @@ def _store(db: Session, item: SourceItem, src: Source, mail: ParsedMail, digest:
     persist_tokens(db, m, org, inc.id)
     item.incident_id = inc.id
     set_state(db, item, "masked")
-    if src.config.get("auto_analyze") is False:
-        # Yönetici "yalnız Yorumla'ya basınca" seçti: AI'ya kendiliğinden hiçbir şey gitmez.
+    if not auto_analyze(db, src):
+        # AI'ya kendiliğinden hiçbir şey gitmez; analist "Yorumla"ya basar.
         inc.ai_status, inc.ai_assessment = "manual", None
         set_state(db, item, "review_required")
     else:
@@ -377,6 +378,19 @@ def _field_key(k: str) -> str:
         "source_system": "product",
         "rule_category": "category",
     }.get(k, k)
+
+
+def auto_analyze(db: Session, src: Source) -> bool:
+    """Kaynağın seçimi geçerlidir. Seçim yoksa Copilot dışında kendiliğinden yorumlanır."""
+    if (choice := src.config.get("auto_analyze")) is not None:
+        return bool(choice)
+    return not db.scalar(
+        select(ProviderConfig.id).where(
+            ProviderConfig.organization_id == src.organization_id,
+            ProviderConfig.is_active,
+            ProviderConfig.provider == "copilot",
+        )
+    )
 
 
 def enqueue_analysis(

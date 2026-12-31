@@ -266,6 +266,36 @@
     "title": "AuthConfig",
     "type": "object"
    },
+   "CopilotStatus": {
+    "properties": {
+     "account": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Account"
+     },
+     "active": {
+      "title": "Active",
+      "type": "boolean"
+     },
+     "signed_in": {
+      "title": "Signed In",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "active",
+     "signed_in",
+     "account"
+    ],
+    "title": "CopilotStatus",
+    "type": "object"
+   },
    "DemoLogin": {
     "properties": {
      "user_id": {
@@ -1669,31 +1699,6 @@
     "title": "NoteOut",
     "type": "object"
    },
-   "OneDriveLogin": {
-    "properties": {
-     "url": {
-      "title": "Url",
-      "type": "string"
-     }
-    },
-    "required": [
-     "url"
-    ],
-    "title": "OneDriveLogin",
-    "type": "object"
-   },
-   "OneDriveLoginIn": {
-    "properties": {
-     "back": {
-      "default": "/soc/incidents",
-      "maxLength": 80,
-      "title": "Back",
-      "type": "string"
-     }
-    },
-    "title": "OneDriveLoginIn",
-    "type": "object"
-   },
    "OneDriveStatus": {
     "properties": {
      "account": {
@@ -1834,6 +1839,18 @@
       ],
       "title": "Approval Note"
      },
+     "client_id": {
+      "anyOf": [
+       {
+        "pattern": "^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Client Id"
+     },
      "egress_approved": {
       "anyOf": [
        {
@@ -1882,6 +1899,18 @@
        }
       ],
       "title": "Secret Ref"
+     },
+     "tenant_id": {
+      "anyOf": [
+       {
+        "pattern": "^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tenant Id"
      }
     },
     "title": "ProviderIn",
@@ -1922,6 +1951,17 @@
       },
       "title": "Blockers",
       "type": "array"
+     },
+     "client_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Client Id"
      },
      "egress_approved": {
       "title": "Egress Approved",
@@ -1968,6 +2008,17 @@
        }
       ],
       "title": "Secret Ref"
+     },
+     "tenant_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tenant Id"
      }
     },
     "required": [
@@ -1978,6 +2029,8 @@
      "endpoint",
      "secret_ref",
      "secret_present",
+     "tenant_id",
+     "client_id",
      "is_active",
      "egress_approved",
      "approval_note",
@@ -2171,6 +2224,31 @@
      "analyst"
     ],
     "title": "ReviewOut",
+    "type": "object"
+   },
+   "SignInIn": {
+    "properties": {
+     "back": {
+      "default": "/soc/incidents",
+      "maxLength": 80,
+      "title": "Back",
+      "type": "string"
+     }
+    },
+    "title": "SignInIn",
+    "type": "object"
+   },
+   "SignInUrl": {
+    "properties": {
+     "url": {
+      "title": "Url",
+      "type": "string"
+     }
+    },
+    "required": [
+     "url"
+    ],
+    "title": "SignInUrl",
     "type": "object"
    },
    "SimilarCase": {
@@ -2650,6 +2728,82 @@
     ]
    }
   },
+  "/api/v1/ai/copilot": {
+   "get": {
+    "operationId": "status_api_v1_ai_copilot_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CopilotStatus"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Status",
+    "tags": [
+     "platform"
+    ]
+   }
+  },
+  "/api/v1/ai/copilot/login": {
+   "post": {
+    "operationId": "login_api_v1_ai_copilot_login_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SignInIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SignInUrl"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Login",
+    "tags": [
+     "platform"
+    ]
+   }
+  },
+  "/api/v1/ai/copilot/logout": {
+   "post": {
+    "operationId": "logout_api_v1_ai_copilot_logout_post",
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Logout",
+    "tags": [
+     "platform"
+    ]
+   }
+  },
   "/api/v1/ai/providers": {
    "get": {
     "operationId": "list_providers_api_v1_ai_providers_get",
@@ -3059,7 +3213,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/OneDriveLoginIn"
+        "$ref": "#/components/schemas/SignInIn"
        }
       }
      },
@@ -3070,7 +3224,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/OneDriveLogin"
+         "$ref": "#/components/schemas/SignInUrl"
         }
        }
       },

@@ -10,7 +10,7 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.ai import registry
+from app.ai import copilot, registry
 from app.ai.prompt import PROMPT_VERSION
 from app.ai.schema import JSON_SCHEMA, validate_output
 from app.core import audit
@@ -29,7 +29,7 @@ from app.core.models import (
 )
 from app.modules.soc.ingest import active_policy, set_state
 from app.modules.soc.retrieval import find_similar
-from app.security.egress import EgressPayload, prepare
+from app.security.egress import EgressPayload, prepare, residual_scan
 from app.security.masking import TOKEN_RE
 
 log = logging.getLogger("infrapilot.analysis")
@@ -46,6 +46,12 @@ def build_case(
     rows = db.scalars(select(EvidenceRow).where(EvidenceRow.incident_id == inc.id).order_by(EvidenceRow.ordinal)).all()
     prio = {"fields": 0, "text": 1, "csv_aggregate": 2, "csv_row": 3}
     ordered = sorted(rows, key=lambda r: (prio.get(r.kind, 9), -vmap[r.evidence_version_id], r.ordinal))
+    cfg = db.scalar(
+        select(ProviderConfig).where(ProviderConfig.organization_id == inc.organization_id, ProviderConfig.is_active)
+    )
+    budget = settings.ai_max_input_chars
+    if cfg and cfg.provider == "copilot":
+        budget = min(budget, copilot.MAX_INPUT_CHARS)
     evidence, used, omitted = [], 0, 0
     for r in ordered:
         e = {
@@ -56,7 +62,7 @@ def build_case(
             "data": r.data,
         }
         size = len(json.dumps(e, ensure_ascii=False))
-        if used + size > settings.ai_max_input_chars:
+        if used + size > budget:
             omitted += 1
             continue
         used += size
@@ -144,12 +150,17 @@ def analyze_incident(
     if not reasons:
         _rate_limit(db, org.id, settings, cfg.provider)
         provider = registry.build(cfg, settings, org.is_demo)
+        rules = policy.settings
         db.commit()  # ağ çağrısı sırasında veritabanı işlemi açık tutulmaz
         started = time.monotonic()
         try:
             for _ in range(2):  # geçersiz çıktı için tek tekrar
                 res = provider.analyze(payload.body, JSON_SCHEMA)
                 out, problems = validate_output(res.raw, payload.body, payload.serialized)
+                if getattr(provider, "reads_work_data", False) and res.raw is not None:
+                    # Model kullanıcının postasına erişebildiğinden yanıt da kalıntı taramasından geçer.
+                    if leaked := residual_scan(json.dumps(res.raw, ensure_ascii=False), rules):
+                        out, problems = None, leaked
                 rec.model = res.model
                 for f in ("input_tokens", "output_tokens", "cost_usd"):
                     if (v := getattr(res, f)) is not None:

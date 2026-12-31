@@ -3,7 +3,7 @@ import { Check, CircleHelp, KeyRound, LogIn, RefreshCw, RotateCw, Search, X } fr
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { AuditTable } from "../components/AuditTable";
-import { useOneDrive } from "../components/FetchCases";
+import { useCopilot, useOneDrive } from "../components/FetchCases";
 import { PageTitle, useSources, useTheme } from "../components/Shell";
 import { Button, cx, Empty, ErrorState, Loading, Notice, Pagination, Panel, Tabs, Td, Th, useErrorText, useToast } from "../components/ui";
 import { api, query, type Schemas } from "../lib/api";
@@ -14,6 +14,7 @@ import { useSession } from "../lib/session";
 const Row = ({ label, children }: { label: string; children: ReactNode }) => <div className="min-w-0"><dt className="text-[13px] text-dim">{label}</dt><dd className="[overflow-wrap:anywhere]">{children}</dd></div>;
 const q2 = <T,>(x: { isPending: boolean; isError: boolean; error: unknown; data?: T; refetch: () => void }, f: (d: T) => ReactNode) => (x.isPending ? <Loading /> : x.isError ? <ErrorState error={x.error} retry={x.refetch} /> : f(x.data as T));
 
+const GUID = "[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}";
 type Conn = NonNullable<Schemas["SourceOut"]["connection"]>;
 /** Entra ve klasör kimlikleri. Sır alanı bilinçli olarak yoktur. */
 function ConnectionForm({ s, onDone }: { s: Schemas["SourceOut"]; onDone: () => void }) {
@@ -26,12 +27,11 @@ function ConnectionForm({ s, onDone }: { s: Schemas["SourceOut"]; onDone: () => 
     mutationFn: () => api(`/soc/sources/${s.id}/connection`, { method: "PUT", body: { ...f, outside_item_id: f.outside_item_id.trim() || null, senders: f.senders.split("\n").map((x) => x.trim()).filter(Boolean) } satisfies Conn }),
     onSuccess: () => { toast(t("common.saved")); ["sources", "onedrive"].forEach((k) => qc.invalidateQueries({ queryKey: [k] })); onDone(); },
   });
-  const guid = "[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}";
   const field = (k: "client_id" | "tenant_id" | "drive_id" | "folder_id" | "outside_item_id", pattern: string, title: string) => <label className="block"><span className="mb-1.5 block">{t(`form.${k}`)}</span><input className="field font-mono text-[13px]" required={k !== "outside_item_id"} pattern={pattern} title={title} autoComplete="off" spellCheck={false} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value.trim() })} /><span className="text-[13px] text-dim">{t(`form.${k}.hint`)}</span></label>;
   return (
     <form className="mt-4 max-w-2xl space-y-4 border-t border-line pt-4" onSubmit={(e: FormEvent) => { e.preventDefault(); save.mutate(); }}>
       <p className="text-dim">{t("form.intro")}</p>
-      {field("client_id", guid, t("form.guid"))}{field("tenant_id", guid, t("form.guid"))}
+      {field("client_id", GUID, t("form.guid"))}{field("tenant_id", GUID, t("form.guid"))}
       {field("drive_id", "[A-Za-z0-9!_.\\-]{3,300}", t("form.item"))}{field("folder_id", "[A-Za-z0-9!_.\\-]{3,300}", t("form.item"))}{field("outside_item_id", "[A-Za-z0-9!_.\\-]{3,300}", t("form.item"))}
       <label className="block"><span className="mb-1.5 block">{t("form.senders")}</span><textarea className="field h-20 py-2" required value={f.senders} onChange={(e) => setF({ ...f, senders: e.target.value })} /><span className="text-[13px] text-dim">{t("form.senders.hint")}</span></label>
       {(["auto_sync", "auto_analyze"] as const).map((k) => <label key={k} className="flex items-start gap-2"><input type="checkbox" className="mt-0.5 size-4 accent-(--accent)" checked={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.checked })} /><span>{t(`form.${k}`)}<span className="block text-[13px] text-dim">{t(`form.${k}.hint`)}</span></span></label>)}
@@ -87,23 +87,32 @@ function SourceCard({ s }: { s: Schemas["SourceOut"] }) {
 }
 function Connections() { return <div className="space-y-5">{q2(useSources(), (d) => d.map((s) => <SourceCard key={s.id} s={s} />))}</div>; }
 
+function CopilotSignIn() {
+  const { t } = useI18n();
+  const { can } = useSession();
+  const { state, connect, leave } = useCopilot();
+  if (!state || !can("incident:reprocess")) return null;
+  return <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">{state.signed_in ? <><span className="text-dim [overflow-wrap:anywhere]">{t("copilot.account", { name: state.account ?? "" })}</span><button type="button" className="text-accent hover:underline" onClick={() => leave.mutate()}>{t("copilot.leave")}</button></> : <Button small variant="primary" onClick={() => connect.mutate()} busy={connect.isPending}><LogIn size={14} aria-hidden />{t("copilot.connect")}</Button>}</div>;
+}
 function Provider({ p }: { p: Schemas["ProviderOut"] }) {
   const { t, lang } = useI18n();
   const code = useCode();
   const { can } = useSession();
   const toast = useToast();
   const qc = useQueryClient();
+  const copilot = p.provider === "copilot";
   const [open, setOpen] = useState(false);
-  const [f, setF] = useState({ model: p.model, endpoint: p.endpoint ?? "", secret_ref: p.secret_ref ?? "", egress_approved: p.egress_approved, approval_note: p.approval_note ?? "" });
+  const [f, setF] = useState({ model: p.model, endpoint: p.endpoint ?? "", secret_ref: p.secret_ref ?? "", tenant_id: p.tenant_id ?? "", client_id: p.client_id ?? "", egress_approved: p.egress_approved, approval_note: p.approval_note ?? "" });
   const save = useMutation({
-    mutationFn: (activate: boolean) => api(`/ai/providers/${p.provider}`, { method: "PUT", body: activate ? { activate } : { model: f.model, ...(p.provider === "openai_compatible" && { endpoint: f.endpoint }), ...(f.secret_ref && { secret_ref: f.secret_ref }), egress_approved: f.egress_approved, ...(f.approval_note && { approval_note: f.approval_note }) } }),
-    onSuccess: (_, a) => { toast(t(a ? "prov.activated" : "common.saved")); if (!a) setOpen(false); qc.invalidateQueries({ queryKey: ["providers"] }); },
+    mutationFn: (activate: boolean) => api(`/ai/providers/${p.provider}`, { method: "PUT", body: activate ? { activate } : { ...(copilot ? { tenant_id: f.tenant_id, client_id: f.client_id } : { model: f.model }), ...(p.provider === "openai_compatible" && { endpoint: f.endpoint }), ...(f.secret_ref && { secret_ref: f.secret_ref }), egress_approved: f.egress_approved, ...(f.approval_note && { approval_note: f.approval_note }) } }),
+    onSuccess: (_, a) => { toast(t(a ? "prov.activated" : "common.saved")); if (!a) setOpen(false); ["providers", "copilot"].forEach((k) => qc.invalidateQueries({ queryKey: [k] })); },
   });
   const manage = can("provider:manage") && p.available;
   const inp = (k: "model" | "endpoint" | "secret_ref" | "approval_note", label: string, hint?: string) => <label className="block"><span className="mb-1.5 block">{label}</span><input className="field" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />{hint && <span className="text-[13px] text-dim">{hint}</span>}</label>;
+  const guid = (k: "client_id" | "tenant_id") => <label className="block"><span className="mb-1.5 block">{t(`form.${k}`)}</span><input className="field font-mono text-[13px]" required pattern={GUID} title={t("form.guid")} autoComplete="off" spellCheck={false} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value.trim() })} /></label>;
   return (
     <li className="p-4">
-      <div className="flex flex-wrap items-center gap-2"><h3 className="font-medium">{code("prov", p.provider)}</h3>{p.model && <span className="text-dim">{p.model}</span>}
+      <div className="flex flex-wrap items-center gap-2"><h3 className="font-medium">{code("prov", p.provider)}</h3>{p.model && !copilot && <span className="text-dim">{p.model}</span>}
         <span className="ml-auto">{p.is_active ? <span className="inline-flex items-center gap-1.5"><Check size={15} className="text-ok" aria-hidden />{t("prov.active")}</span> : !p.available ? <span className="text-dim">{t("prov.unavailable")}</span> : null}</span></div>
       {p.available && <p className="max-w-[75ch] text-dim">{t(`prov.${p.provider}.desc`)}</p>}
       {p.approved_at && p.egress_approved && <p className="mt-1.5 text-dim">{t("prov.note")}: {p.approval_note}, {dateTime(p.approved_at, lang)}</p>}
@@ -114,10 +123,12 @@ function Provider({ p }: { p: Schemas["ProviderOut"] }) {
           {!p.is_active && <Button small variant={p.blockers.length ? "default" : "primary"} disabled={p.blockers.length > 0} busy={save.isPending && save.variables} onClick={() => save.mutate(true)}>{t("prov.activate")}</Button>}
         </div>
       )}
+      {copilot && p.is_active && <CopilotSignIn />}
       {open && (
         <form className="mt-4 max-w-xl space-y-4" onSubmit={(e: FormEvent) => { e.preventDefault(); save.mutate(false); }}>
-          {inp("model", t("prov.model"))}{p.provider === "openai_compatible" && inp("endpoint", t("prov.endpoint"))}{inp("secret_ref", t("prov.secretRef"), t("prov.secretHint"))}
-          <p className="flex items-center gap-1.5 text-dim"><KeyRound size={14} aria-hidden />{t(p.secret_present ? "prov.secretPresent" : "prov.secretAbsent")}</p>
+          {copilot && <>{guid("client_id")}{guid("tenant_id")}</>}
+          {!copilot && inp("model", t("prov.model"))}{p.provider === "openai_compatible" && inp("endpoint", t("prov.endpoint"))}{!copilot && inp("secret_ref", t("prov.secretRef"), t("prov.secretHint"))}
+          {!copilot && <p className="flex items-center gap-1.5 text-dim"><KeyRound size={14} aria-hidden />{t(p.secret_present ? "prov.secretPresent" : "prov.secretAbsent")}</p>}
           <label className="flex items-start gap-2"><input type="checkbox" className="mt-0.5 size-4 accent-(--accent)" checked={f.egress_approved} onChange={(e) => setF({ ...f, egress_approved: e.target.checked })} />{t("prov.approve")}</label>
           {f.egress_approved && inp("approval_note", t("prov.note"), t("prov.noteHint"))}
           <Button type="submit" variant="primary" busy={save.isPending} disabled={f.egress_approved && f.approval_note.trim().length < 10}>{t("common.save")}</Button>

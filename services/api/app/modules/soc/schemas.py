@@ -332,6 +332,8 @@ class ProviderOut(BaseModel):
     endpoint: str | None
     secret_ref: str | None
     secret_present: bool
+    tenant_id: str | None
+    client_id: str | None
     is_active: bool
     egress_approved: bool
     approval_note: str | None
@@ -343,6 +345,8 @@ class ProviderIn(In):
     model: str | None = Field(None, max_length=120, pattern=r"^[\w./:-]*$")
     endpoint: str | None = Field(None, max_length=300)
     secret_ref: str | None = Field(None, max_length=80, pattern=r"^[A-Za-z0-9_][A-Za-z0-9_.-]*$")
+    tenant_id: str | None = Field(None, pattern=_GUID)
+    client_id: str | None = Field(None, pattern=_GUID)
     egress_approved: bool | None = None
     approval_note: str | None = Field(None, max_length=500)
     activate: bool = False

@@ -75,7 +75,8 @@ Canlıya almadan önceki onay listesi: [docs/SECURITY.md](docs/SECURITY.md#canl�
 - [OneDrive klasörünü kendi hesabınızla bağlama](docs/ONEDRIVE-KENDI-HESABIM.md): tek kişilik, yerel kullanım; kuruluş geneli izin gerekmez
 - [Microsoft Graph uygulama izniyle bağlama](docs/GRAPH-SETUP.md): kurum genelinde kullanım
 - [Power Automate akışı](docs/POWER-AUTOMATE-SETUP.md)
-- Dış AI: `EXTERNAL_AI_ENABLED=true`, `EGRESS_ALLOWED_HOSTS` ve `secrets/` altında anahtar dosyası gerekir. Ardından yönetici, *AI sağlayıcısı* ekranında kurum onayını notla kaydeder. Bu koşullardan biri eksikse hiçbir istek gitmez.
+- [Vakaları Microsoft 365 Copilot ile yorumlatma](docs/COPILOT-KURULUM.md): kendi hesabınız ve lisansınızla, beta API; anahtar dosyası gerekmez
+- Diğer dış AI sağlayıcıları: `EXTERNAL_AI_ENABLED=true`, `EGRESS_ALLOWED_HOSTS` ve `secrets/` altında anahtar dosyası gerekir. Ardından yönetici, *AI sağlayıcısı* ekranında kurum onayını notla kaydeder. Bu koşullardan biri eksikse hiçbir istek gitmez.
 
 Dosyalar kişisel bilgisayara indirilmez ve eşitlenmez; sunucu yalnız Graph üzerinden okur.
 

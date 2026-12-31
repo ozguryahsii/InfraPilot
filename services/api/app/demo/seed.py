@@ -1,5 +1,6 @@
 """Demo kurulum: kurum, kullanıcılar, sentetik kaynak ve geçmiş kararlar. Yalnız demo/test ortamında çalışır."""
 
+import time
 import uuid
 from datetime import timedelta
 
@@ -14,6 +15,7 @@ from app.core.models import (
     AnalystReview,
     EvidenceRow,
     Incident,
+    IngestionJob,
     KnowledgeItem,
     MaskPolicy,
     Membership,
@@ -130,13 +132,13 @@ def seed(settings: Settings) -> bool:
         )
         audit.record(db, "demo.seeded", org_id=org.id)
         queue.enqueue(db, org_id=org_id, kind="sync", dedupe_key=f"sync:{src_id}", source_id=src_id)
-    drain(settings)
+    _settle(settings)
     _apply_reviews(settings, principal, now, "history")
     with session_scope() as db:
         s = db.get_one(Source, src_id)
         s.config = {**s.config, "batches": ["history", "recent"]}
         queue.enqueue(db, org_id=org_id, kind="sync", dedupe_key=f"sync:{src_id}", source_id=src_id)
-    drain(settings)
+    _settle(settings)
     _apply_reviews(settings, principal, now, "recent")
     with session_scope() as db:
         s = db.get_one(Source, src_id)
@@ -145,6 +147,16 @@ def seed(settings: Settings) -> bool:
         newest = select(Incident.id).order_by(Incident.received_at.desc()).limit(2)
         db.execute(update(Incident).where(Incident.id.not_in(newest)).values(unseen_update=False))
     return True
+
+
+def _settle(settings: Settings) -> None:
+    """Kuyruk boşalana kadar çalışır; açık olan worker'ın aldığı işlerin bitmesini de bekler."""
+    for _ in range(300):
+        drain(settings)
+        with session_scope() as db:
+            if not db.scalar(select(IngestionJob.id).where(IngestionJob.state.in_(("queued", "running"))).limit(1)):
+                return
+        time.sleep(0.1)
 
 
 def _apply_reviews(settings: Settings, p: Principal, anchor, batch: str) -> None:  # noqa: ANN001

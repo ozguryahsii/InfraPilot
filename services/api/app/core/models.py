@@ -369,6 +369,7 @@ class ProviderConfig(OrgMixin, Base):
     model: Mapped[str]
     endpoint: Mapped[str | None]
     secret_ref: Mapped[str | None]
+    options: Mapped[dict[str, Any]] = mapped_column(default=dict)  # Copilot: Entra kimlikleri; sır değildir
     is_active: Mapped[bool] = mapped_column(default=False)
     egress_approved: Mapped[bool] = mapped_column(default=False)
     approval_note: Mapped[str | None]

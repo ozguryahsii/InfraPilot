@@ -21,6 +21,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/copilot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Status */
+        get: operations["status_api_v1_ai_copilot_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/copilot/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Login */
+        post: operations["login_api_v1_ai_copilot_login_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/copilot/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Logout */
+        post: operations["logout_api_v1_ai_copilot_logout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/providers": {
         parameters: {
             query?: never;
@@ -773,6 +824,15 @@ export interface components {
             /** Mode */
             mode: string;
         };
+        /** CopilotStatus */
+        CopilotStatus: {
+            /** Account */
+            account: string | null;
+            /** Active */
+            active: boolean;
+            /** Signed In */
+            signed_in: boolean;
+        };
         /** DemoLogin */
         DemoLogin: {
             /**
@@ -1277,19 +1337,6 @@ export interface components {
              */
             id: string;
         };
-        /** OneDriveLogin */
-        OneDriveLogin: {
-            /** Url */
-            url: string;
-        };
-        /** OneDriveLoginIn */
-        OneDriveLoginIn: {
-            /**
-             * Back
-             * @default /soc/incidents
-             */
-            back: string;
-        };
         /** OneDriveStatus */
         OneDriveStatus: {
             /** Account */
@@ -1347,6 +1394,8 @@ export interface components {
             activate: boolean;
             /** Approval Note */
             approval_note?: string | null;
+            /** Client Id */
+            client_id?: string | null;
             /** Egress Approved */
             egress_approved?: boolean | null;
             /** Endpoint */
@@ -1355,6 +1404,8 @@ export interface components {
             model?: string | null;
             /** Secret Ref */
             secret_ref?: string | null;
+            /** Tenant Id */
+            tenant_id?: string | null;
         };
         /** ProviderOut */
         ProviderOut: {
@@ -1366,6 +1417,8 @@ export interface components {
             available: boolean;
             /** Blockers */
             blockers: string[];
+            /** Client Id */
+            client_id: string | null;
             /** Egress Approved */
             egress_approved: boolean;
             /** Endpoint */
@@ -1382,6 +1435,8 @@ export interface components {
             secret_present: boolean;
             /** Secret Ref */
             secret_ref: string | null;
+            /** Tenant Id */
+            tenant_id: string | null;
         };
         /** RawIn */
         RawIn: {
@@ -1445,6 +1500,19 @@ export interface components {
             verification_steps: string | null;
             /** Version */
             version: number;
+        };
+        /** SignInIn */
+        SignInIn: {
+            /**
+             * Back
+             * @default /soc/incidents
+             */
+            back: string;
+        };
+        /** SignInUrl */
+        SignInUrl: {
+            /** Url */
+            url: string;
         };
         /** SimilarCase */
         SimilarCase: {
@@ -1630,6 +1698,77 @@ export interface operations {
                         [key: string]: string;
                     };
                 };
+            };
+        };
+    };
+    status_api_v1_ai_copilot_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CopilotStatus"];
+                };
+            };
+        };
+    };
+    login_api_v1_ai_copilot_login_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignInIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInUrl"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    logout_api_v1_ai_copilot_logout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -1950,7 +2089,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["OneDriveLoginIn"];
+                "application/json": components["schemas"]["SignInIn"];
             };
         };
         responses: {
@@ -1960,7 +2099,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OneDriveLogin"];
+                    "application/json": components["schemas"]["SignInUrl"];
                 };
             };
             /** @description Validation Error */

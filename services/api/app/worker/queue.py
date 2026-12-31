@@ -9,7 +9,7 @@ from sqlalchemy import or_, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.core.models import IngestionJob, Source, utcnow
+from app.core.models import IngestionJob, ProviderConfig, Source, utcnow
 
 
 def enqueue(
@@ -46,9 +46,17 @@ def claim(
     *,
     only_source: uuid.UUID | None = None,
     skip_graph: bool = False,
+    copilot_org: uuid.UUID | None = None,
 ) -> IngestionJob | None:
     now = utcnow()
     scope = []
+    if copilot_org:
+        scope.append((IngestionJob.kind == "analyze") & (IngestionJob.organization_id == copilot_org))
+    else:  # Copilot kullanıcı oturumu ister; token'ı olmayan çalıştırıcı bu işleri almaz
+        mine = select(ProviderConfig.organization_id).where(
+            ProviderConfig.is_active, ProviderConfig.provider == "copilot"
+        )
+        scope.append(or_(IngestionJob.kind != "analyze", IngestionJob.organization_id.not_in(mine)))
     if only_source:
         scope.append(IngestionJob.source_id == only_source)
     if skip_graph:  # kullanıcı oturumu isteyen işler; token worker'da yoktur

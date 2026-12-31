@@ -149,7 +149,7 @@ def residual_scan(serialized: str, policy: dict[str, Any]) -> list[str]:
     return found
 
 
-def external_blockers(cfg: Any, endpoint: str, settings: Settings) -> list[str]:
+def external_blockers(cfg: Any, endpoint: str, settings: Settings, *, needs_secret: bool = True) -> list[str]:
     """Dış sağlayıcı için tüm onay koşulları. Boş liste = izin."""
     out = []
     if not settings.external_ai_enabled:
@@ -161,6 +161,6 @@ def external_blockers(cfg: Any, endpoint: str, settings: Settings) -> list[str]:
         out.append("endpoint_not_https")
     if (url.hostname or "").lower() not in settings.egress_hosts:
         out.append("host_not_allowlisted")
-    if not settings.read_secret(cfg.secret_ref or ""):
+    if needs_secret and not settings.read_secret(cfg.secret_ref or ""):
         out.append("secret_missing")
     return out
