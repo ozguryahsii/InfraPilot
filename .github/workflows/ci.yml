@@ -1,0 +1,73 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions: { contents: read }
+concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: infrapilot, POSTGRES_PASSWORD: owner, POSTGRES_DB: infrapilot }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U infrapilot" --health-interval 3s --health-retries 20
+    env: { TEST_OWNER_URL: "postgresql://infrapilot:owner@localhost:5432/infrapilot" }
+    defaults: { run: { working-directory: services/api } }
+    steps:
+      - uses: actions/checkout@v6
+      - run: pipx install uv==0.11.32
+      - run: uv sync --frozen
+      - run: uv run ruff check app tests migrations
+      - run: uv run ruff format --check app tests migrations
+      - run: uv run pytest -q
+      - name: Bağımlılık taraması
+        run: |
+          uv export --frozen --no-dev --no-emit-project -o /tmp/req.txt -q
+          uv run pip-audit -r /tmp/req.txt --disable-pip
+      - name: API sözleşmesi güncel mi
+        run: |
+          uv run python -m app.cli export-openapi ../../packages/contracts/openapi.json
+          git diff --exit-code ../../packages/contracts/openapi.json
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults: { run: { working-directory: apps/web } }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 22 }
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: npm test
+      - run: npm audit --omit=dev
+      - name: Sözleşme tipleri güncel mi
+        working-directory: packages/contracts
+        run: npm ci --ignore-scripts && npm run generate && git diff --exit-code schema.d.ts
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - run: docker compose up --build --detach --wait --wait-timeout 180 web worker
+      - uses: actions/setup-node@v6
+        with: { node-version: 22 }
+      - run: npm ci --ignore-scripts && npx playwright install --with-deps chromium
+        working-directory: apps/web
+      - run: npm run e2e
+        working-directory: apps/web
+      - if: failure()
+        run: docker compose logs --tail 100
+
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with: { fetch-depth: 0 }
+      - run: docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --no-banner --redact

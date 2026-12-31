@@ -1,0 +1,28 @@
+Received: from mx.ornek-soc.example by posta.demo-kurum.example; Thu, 24 Dec
+ 2026 11:24:40 +0300
+From: =?utf-8?q?=C3=96rnek?= SOC Bildirim <soc-bildirim@ornek-soc.example>
+To: guvenlik@demo-kurum.example
+Subject: SOC OLAY =?utf-8?b?QsSwTETEsFLEsE3EsA==?= | SOC-2026-01033 | Power
+ Platform role update
+Date: Thu, 24 Dec 2026 11:24:00 +0300
+Message-ID: <soc-2026-01033-recent@ornek-soc.example>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+Say=C4=B1n yetkili,
+
+A=C5=9Fa=C4=9F=C4=B1daki olay tespit edilmi=C5=9Ftir.
+
+Olay No           : SOC-2026-01033
+=C3=96nem Derecesi     : Orta
+Kural Ad=C4=B1         : Power Platform role update
+Olay Zaman=C4=B1       : 24.12.2026 11:12:00 (UTC+3)
+Kullan=C4=B1c=C4=B1         : elif.demo@demo-kurum.example
+Hedef Kullan=C4=B1c=C4=B1   : deniz.kurmaca@demo-kurum.example
+Rol               : System Administrator
+Ortam             : Uretim
+
+A=C3=A7=C4=B1klama:
+=C3=9Cretim ortam=C4=B1nda System Administrator rol=C3=BC atand=C4=B1. Kurgu =
+Lojistik projesiyle ili=C5=9Fkili olabilir.

@@ -1,0 +1,24 @@
+From: Örnek SOC Bildirim <soc-bildirim@ornek-soc.example>
+To: guvenlik@demo-kurum.example
+Subject: SOC OLAY BİLDİRİMİ | SOC-2026-02003 | User added to privileged group
+Date: Thu, 31 Dec 2026 11:05:00 +0300
+Message-ID: <soc-2026-02003-ornek@ornek-soc.example>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
+MIME-Version: 1.0
+
+Sayın yetkili,
+
+Aşağıdaki olay tespit edilmiştir. (Uydurma örnek veri)
+
+Olay No           : SOC-2026-02003
+Önem Derecesi     : Kritik
+Kural Adı         : User added to privileged group
+Olay Zamanı       : 31.12.2026 10:58:47 (UTC+3)
+Kullanıcı         : ece.ornek@demo-kurum.example
+Nesne             : Domain Admins
+Sunucu            : DC-TEST-02
+Kaynak Sistem     : Active Directory
+
+Açıklama:
+Hesap ayrıcalıklı gruba eklendi. Değişiklik kaydı bildirimde yer almıyor.

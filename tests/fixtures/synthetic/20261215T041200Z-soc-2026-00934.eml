@@ -1,0 +1,52 @@
+Received: from mx.ornek-soc.example by posta.demo-kurum.example; Tue, 15 Dec
+ 2026 04:12:40 +0300
+From: =?utf-8?q?=C3=96rnek?= SOC Bildirim <soc-bildirim@ornek-soc.example>
+To: guvenlik@demo-kurum.example
+Subject: SOC OLAY =?utf-8?b?QsSwTETEsFLEsE3EsA==?= | SOC-2026-00934 |
+ Suspicious driver installation
+Date: Tue, 15 Dec 2026 04:12:00 +0300
+Message-ID: <soc-2026-00934-history@ornek-soc.example>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_demo_19fa4d0d40182f150262d211"
+
+--=_demo_19fa4d0d40182f150262d211
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Say=C4=B1n yetkili,
+
+A=C5=9Fa=C4=9F=C4=B1daki olay tespit edilmi=C5=9Ftir.
+
+Olay No           : SOC-2026-00934
+=C3=96nem Derecesi     : Kritik
+Kural Ad=C4=B1         : Suspicious driver installation
+Olay Zaman=C4=B1       : 15.12.2026 04:00:00 (UTC+3)
+Etkilenen Sunucu  : WKS-0418
+Kullan=C4=B1c=C4=B1         : DEMOKURUM\seda.temsili
+=C4=B0=C5=9Flem (Process)   : pnputil.exe
+=C3=9Cst Proses        : powershell.exe
+Komut Sat=C4=B1r=C4=B1      : pnputil.exe /add-driver C:\Users\seda.temsili\A=
+ppData\Local\Temp\kdrv.inf /install
+
+A=C3=A7=C4=B1klama:
+Ge=C3=A7ici klas=C3=B6rden imzas=C4=B1z s=C3=BCr=C3=BCc=C3=BC y=C3=BCkleme gi=
+ri=C5=9Fimi.
+
+--=_demo_19fa4d0d40182f150262d211
+Content-Type: text/csv
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="edr_kayitlari.csv"
+MIME-Version: 1.0
+
+VGltZXN0YW1wLEhvc3RuYW1lLFVzZXIgTmFtZSxQcm9jZXNzLFBhcmVudCBQcm9jZXNzLENvbW1h
+bmQgTGluZSxTaWduZXINCjIwMjYtMTItMTUgMDQ6MTI6MDAsV0tTLTA0MTgsREVNT0tVUlVNXHNl
+ZGEudGVtc2lsaSxwb3dlcnNoZWxsLmV4ZSx3aW53b3JkLmV4ZSxwb3dlcnNoZWxsLmV4ZSAtdyBo
+aWRkZW4gLUZpbGUga3VyLnBzMSxNaWNyb3NvZnQgV2luZG93cw0KMjAyNi0xMi0xNSAwNDoxMjow
+MyxXS1MtMDQxOCxERU1PS1VSVU1cc2VkYS50ZW1zaWxpLHBucHV0aWwuZXhlLHBvd2Vyc2hlbGwu
+ZXhlLHBucHV0aWwuZXhlIC9hZGQtZHJpdmVyIEM6XFVzZXJzXHNlZGEudGVtc2lsaVxBcHBEYXRh
+XExvY2FsXFRlbXBca2Rydi5pbmYgL2luc3RhbGwsTWljcm9zb2Z0IFdpbmRvd3MNCjIwMjYtMTIt
+MTUgMDQ6MTI6MDYsV0tTLTA0MTgsREVNT0tVUlVNXHNlZGEudGVtc2lsaSxzYy5leGUscG93ZXJz
+aGVsbC5leGUsc2MuZXhlIGNyZWF0ZSBrZHJ2IHR5cGU9IGtlcm5lbCxNaWNyb3NvZnQgV2luZG93
+cw0K
+
+--=_demo_19fa4d0d40182f150262d211--

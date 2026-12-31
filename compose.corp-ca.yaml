@@ -1,0 +1,12 @@
+# TLS trafiğini inceleyen kurumsal ağlarda derleme için kök sertifikayı ekler. Sertifika imaja yazılmaz.
+#   EXTRA_CA_FILE=/yol/kurum-ca.pem docker compose -f compose.yaml -f compose.corp-ca.yaml up --build
+x-build: &build
+  secrets: [extra_ca]
+services:
+  setup: { build: *build }
+  api: { build: *build }
+  worker: { build: *build }
+  web: { build: *build }
+secrets:
+  extra_ca:
+    file: ${EXTRA_CA_FILE:?EXTRA_CA_FILE gerekli}

@@ -1,0 +1,48 @@
+@import "tailwindcss";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1220; --panel: #111c2e; --raised: #162236; --line: #26344a; --ink: #e8edf5; --dim: #a5b1c3;
+  --accent: #48a9f8; --on-accent: #08111f; --accent-soft: #48a9f824; --danger-ink: #ff9a9d; --ok: #3fb58b;
+  --bar: #3987e5; --neutral-bar: #56657c; --shadow: 0 8px 24px #0006;
+}
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f4f7fa; --panel: #ffffff; --raised: #edf2f7; --line: #dce4ed; --ink: #142136; --dim: #4c5d75;
+  --accent: #1468be; --on-accent: #ffffff; --accent-soft: #1468be17; --danger-ink: #b4232a; --ok: #1f7a58;
+  --bar: #2a78d6; --neutral-bar: #8a99ae; --shadow: 0 8px 24px #14213624;
+}
+:root {
+  --sev-critical: #e5484d; --sev-high: #f28c38; --sev-medium: #e3b341; --sev-low: #4da3eb; --sev-informational: #7f91ab; --sev-unknown: #7f91ab;
+}
+
+@theme inline {
+  --color-bg: var(--bg); --color-panel: var(--panel); --color-raised: var(--raised); --color-line: var(--line);
+  --color-ink: var(--ink); --color-dim: var(--dim); --color-accent: var(--accent); --color-on-accent: var(--on-accent);
+  --color-accent-soft: var(--accent-soft); --color-danger: var(--sev-critical); --color-danger-ink: var(--danger-ink); --color-ok: var(--ok);
+  --color-warn: var(--sev-medium);
+  --font-sans: "Geist Variable", system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+  --radius-control: 8px; --radius-panel: 12px;
+}
+
+@layer base {
+  body { @apply bg-bg font-sans text-[14px] leading-5 text-ink antialiased; }
+  button { @apply cursor-pointer disabled:cursor-not-allowed; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  ::placeholder { color: var(--dim); opacity: 1; }
+  table { font-variant-numeric: tabular-nums; }
+}
+
+@utility field {
+  @apply h-9 w-full rounded-control border border-line bg-bg px-3 text-ink;
+}
+
+@keyframes pulse-soft { 50% { opacity: 0.45; } }
+.skeleton { animation: pulse-soft 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

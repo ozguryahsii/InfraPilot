@@ -1,0 +1,28 @@
+Received: from mx.ornek-soc.example by posta.demo-kurum.example; Fri, 11 Dec
+ 2026 16:12:40 +0300
+From: =?utf-8?q?=C3=96rnek?= SOC Bildirim <soc-bildirim@ornek-soc.example>
+To: guvenlik@demo-kurum.example
+Subject: SOC OLAY =?utf-8?b?QsSwTETEsFLEsE3EsA==?= | SOC-2026-00929 |
+ PowerShell encoded command
+Date: Fri, 11 Dec 2026 16:12:00 +0300
+Message-ID: <soc-2026-00929-history@ornek-soc.example>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
+MIME-Version: 1.0
+
+Sayın yetkili,
+
+Aşağıdaki olay tespit edilmiştir.
+
+Olay No           : SOC-2026-00929
+Önem Derecesi     : Düşük
+Kural Adı         : PowerShell encoded command
+Olay Zamanı       : 11.12.2026 16:00:00 (UTC+3)
+Etkilenen Sunucu  : SRV-MGT03
+Kullanıcı         : DEMOKURUM\svc.izleme
+İşlem (Process)   : powershell.exe
+Üst Proses        : wmiprvse.exe
+Komut Satırı      : powershell.exe -NoProfile -EncodedCommand ZABlAG0AbwA=
+
+Açıklama:
+Kodlanmış PowerShell komutu çalıştırıldı.

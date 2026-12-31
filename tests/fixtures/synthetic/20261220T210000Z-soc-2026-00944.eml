@@ -1,0 +1,27 @@
+Received: from mx.ornek-soc.example by posta.demo-kurum.example; Sun, 20 Dec
+ 2026 21:00:40 +0300
+From: =?utf-8?q?=C3=96rnek?= SOC Bildirim <soc-bildirim@ornek-soc.example>
+To: guvenlik@demo-kurum.example
+Subject: SOC OLAY =?utf-8?b?QsSwTETEsFLEsE3EsA==?= | SOC-2026-00944 | Mailbox
+ permission granted
+Date: Sun, 20 Dec 2026 21:00:00 +0300
+Message-ID: <soc-2026-00944-history@ornek-soc.example>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
+MIME-Version: 1.0
+
+Sayın yetkili,
+
+Aşağıdaki olay tespit edilmiştir.
+
+Olay No           : SOC-2026-00944
+Önem Derecesi     : Yüksek
+Kural Adı         : Mailbox permission granted
+Olay Zamanı       : 20.12.2026 20:48:00 (UTC+3)
+Kullanıcı         : elif.demo@demo-kurum.example
+Aksiyon           : Add-MailboxPermission
+Nesne             : finans-ortak
+Kaynak Sistem     : Exchange Online
+
+Açıklama:
+Ortak posta kutusuna tam erişim yetkisi verildi.
