@@ -8,6 +8,7 @@ from urllib.parse import urlsplit
 
 from app.core.config import Settings
 from app.security.masking import (
+    _ENTROPY,
     DEFAULT_POLICY,
     FILE_EXT,
     FQDN_RE,
@@ -20,6 +21,7 @@ from app.security.masking import (
     _tckn_ok,
     _term_regex,
     is_internal_ip,
+    looks_like_username,
     valid_ip,
 )
 
@@ -42,6 +44,11 @@ _RESIDUAL: list[tuple[str, re.Pattern[str]]] = [
     ),
     ("url_query", re.compile(r"(?i)://[^\s\"]*\?(?!\[QUERY\])")),
 ]
+
+_DOTTED = re.compile(r"(?<![\w@./$-])[^\W\d_][\w-]*(?:\.[^\W\d_][\w-]*){1,2}(?![\w@(-]|\.\w)")
+_NAMED_USER = re.compile(
+    r"(?i)(?<![\w.-])(?!(?:USER|EMAIL|HOST|AD|FIELD)_\d)(?=[a-z_-]{1,63}[._\d])[a-z][\w.-]{2,63}\s{1,3}(?:kullanıcısı|hesabı)"
+)
 
 
 @dataclass
@@ -81,6 +88,8 @@ def prepare(body: dict[str, Any], policy: dict[str, Any]) -> EgressPayload:
         return t
 
     def mask_str(s: str) -> str:
+        # Anahtara benzeyen değer AI'ya gerekmez: gönderimi durdurmak yerine burada kapatılır.
+        s = _ENTROPY.sub(lambda m: "[SECRET]" if _is_entropic(m.group(0)) else m.group(0), s)
         if allow_ioc:
             return s
         s = IPV4_RE.sub(lambda m: m.group(0) if is_internal_ip(m.group(0)) else remember("PUB_IP", m.group(0)), s)
@@ -132,7 +141,7 @@ def residual_scan(serialized: str, policy: dict[str, Any]) -> list[str]:
         found.append("residual:public_ip")
     if any(_tckn_ok(m) for m in re.findall(r"(?<!\d)[1-9]\d{10}(?!\d)", serialized)):
         found.append("residual:national_id")
-    if any(_is_entropic(m) for m in re.findall(r"[A-Za-z0-9+/_=-]{28,}", serialized)):
+    if any(_is_entropic(m) for m in re.findall(r"[A-Za-z0-9+/_=-]{28,}", re.sub(r"(?<!\\)\\[nrt]", " ", serialized))):
         found.append("residual:high_entropy")
     low = serialized.lower()
     if any(d.lower() in low for d in policy["internal_domains"]) or any(
@@ -144,6 +153,9 @@ def residual_scan(serialized: str, policy: dict[str, Any]) -> list[str]:
             re.search(rf"(?i)(?<!\w){_term_regex(t)}(?!\w)", serialized) for t in policy[key] if len(t) >= 3
         ):
             found.append(f"residual:{key}")
+    flat = re.sub(r"(?<!\\)\\[nrt]", " ", serialized)
+    if any(looks_like_username(m) for m in _DOTTED.findall(flat)) or _NAMED_USER.search(flat):
+        found.append("residual:username")
     if any(c and c.lower() in low for c in policy["canaries"]):
         found.append("residual:canary")
     return found

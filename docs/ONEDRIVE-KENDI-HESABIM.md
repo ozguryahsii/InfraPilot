@@ -1,6 +1,6 @@
 # OneDrive klasörünü kendi hesabınızla bağlama
 
-> Gerçek bir hesapta yalnız klasör izni (4. adım) denendi ve verildi. Bağlanma ve okuma henüz denenmedi; sahte Microsoft yanıtlarıyla test edildi. 7. adımdaki test geçmeden çalışıyor saymayın.
+> 31 Aralık 2026'da gerçek bir hesapta denendi: klasör izni verildi, 7. adımdaki üç denetim geçti ve dört e-posta geldi. Aralıklarla otomatik çekme yalnız sahte Microsoft yanıtlarıyla test edildi. Kendi kurulumunuzda da 7. adımdaki test geçmeden çalışıyor saymayın.
 
 InfraPilot yalnız sizin Microsoft oturumunuzla ve yalnız seçtiğiniz klasörü okur. Onay bütün kuruluş için değil, tek hesap için verilir. Dosyalar bilgisayara eşitlenmez: indirilen e-posta bellekte işlenir, veritabanına maskelenmiş hâli yazılır. Posta kutusuna ve Teams'e erişim yoktur.
 

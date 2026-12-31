@@ -18,7 +18,7 @@ Başka bir PostgreSQL için `TEST_OWNER_URL` verin; bu rol veritabanı oluştura
 
 | Takım | Sonuç |
 |---|---|
-| Sunucu (pytest, gerçek PostgreSQL 16, kısıtlı uygulama rolü) | 163 / 163 geçti |
+| Sunucu (pytest, gerçek PostgreSQL 16, kısıtlı uygulama rolü) | 206 / 206 geçti |
 | Arayüz bileşenleri (vitest) | 10 / 10 geçti |
 | Tarayıcı (Playwright, Compose konteynerlerine karşı) | 19 / 19 geçti |
 | Erişilebilirlik (axe, WCAG 2 A/AA otomatik kuralları, koyu ve açık tema) | İhlal yok (19 testin 2'si) |
@@ -41,13 +41,16 @@ Başka bir PostgreSQL için `TEST_OWNER_URL` verin; bu rol veritabanı oluştura
 | Kendi oturumuyla OneDrive: bağlanma, düğmeyle ve aralıkla çekme, token yenileme, bağlantıyı kesme | `test_onedrive.py` | Geçti, **sahte Microsoft yanıtlarıyla** |
 | Copilot: bağlanma, izin denetimi, maskeli istek, web araması kapalı, vaka dışı kaynaklı yanıtın reddi, otomatik yorumlama | `test_copilot.py` | Geçti, **sahte Microsoft yanıtlarıyla** |
 | Vakaları temizleme: onaysız silmez, ayarlar kalır, örnek vakalar geri gelmez, üretimde çalışmaz | `test_clear_cases.py` | Geçti |
+| Düz cümlede geçen kullanıcı adı (`ad.soyad`, "x kullanıcısı", "Ad Soyad isimli", tablo hücresi) maskelenir; kaçarsa kapı durdurur; teknik adlar bozulmaz | `test_masking.py` | Geçti, uydurma adlarla |
+| Anahtara benzeyen değer gönderimi durdurmadan kapatılır | `test_masking.py` | Geçti |
+| Temizlenen vaka aynı OneDrive dosyasından yeni maskelemeyle geri gelir | `test_onedrive.py` | Geçti, **sahte Microsoft yanıtlarıyla** |
 | Dosya değişikliği, yeniden deneme, tekrar | `test_pipeline.py` | Geçti |
 | Bozuk ve büyük dosya | `test_parsing.py`, `test_bad_files_do_not_create_incidents` | Geçti |
 | Her etkin düğme ve filtre | `e2e/app.spec.ts` | Geçti |
 
 ## Test edilmeyenler
 
-- **Gerçek Microsoft Graph / OneDrive.** Klasör izninin alt dosyalara geçişi dahil. Kontrol listesi: [GRAPH-SETUP](GRAPH-SETUP.md#kabul-testi).
+- **Gerçek OneDrive, ilk denemenin ötesinde.** 31 Aralık 2026'da kullanıcı kendi hesabını bağladı: üç bağlantı denetimi geçti (izin tek klasörle sınırlı, klasör okunuyor, dışarıdaki dosya reddediliyor) ve dört gerçek e-posta geldi. Aralıkla çekme, token yenileme ve hız sınırı canlıda denenmedi. Kontrol listesi: [GRAPH-SETUP](GRAPH-SETUP.md#kabul-testi).
 - **Gerçek Entra ID girişi.** Akış yazıldı, bir tenant ile denenmedi.
 - **Gerçek AI modeli, tek deneme dışında.** 31 Aralık 2026'da kullanıcı kendi hesabıyla bir sentetik vakayı Copilot'a (beta API) yorumlattı: yanıt 38 saniyede geldi, kanıt denetiminden geçti, ancak uzundu. İstem bunun üzerine kısaltıldı (`soc-tr-2`); **yeni istem gerçek Copilot'ta henüz denenmedi**. Değerlendirme kalitesi hakkında bir iddia yok; prompt injection sonucu gerçek modelde tekrarlanmalı.
 - **Power Automate akışı.** Yalnız kılavuz.
@@ -55,6 +58,7 @@ Başka bir PostgreSQL için `TEST_OWNER_URL` verin; bu rol veritabanı oluştura
 
 ## Bilinen sınırlar
 
+- Kişi adı yalnız `ad.soyad` biçiminden ya da yanındaki sözcükten ("kullanıcısı", "isimli", "Sayın", "Bey", "Hanım") tanınır. Bağlamsız geçen "Ad Soyad" ve noktasız hesap adı kaçabilir.
 - Bağlamsız geçen bir parola sözcüğü (yanında "parola", "password" gibi bir ifade yoksa) maskeleyici tarafından tanınmaz. Testler bu durumu açıkça ayrı tutar.
 - Demo vaka seti küçüktür ve doğruluk ölçüsü olarak kullanılamaz.
 

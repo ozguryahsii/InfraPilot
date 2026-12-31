@@ -30,7 +30,9 @@ Her zaman maskelenir: parola ve anahtarlar, kullanıcı adları, e-posta, TCKN, 
 Genel IP, dış alan adı ve hash'ler analistin işi için yerelde açık kalır, AI'a giderken token olur.
 
 **Bilinen sınırlar.** Desen tabanlı maskeleme eksiksiz olamaz:
-- Serbest metinde bağlamsız geçen bir kişi adı ya da parola, sözlükte veya vakanın alanlarında yoksa tanınmaz.
+- Düz cümlede kullanıcı adı `ad.soyad` biçiminden ya da yanındaki sözcükten ("x kullanıcısı", "Ad Soyad isimli") tanınır. Bağlamsız geçen bir kişi adı ya da parola, sözlükte veya vakanın alanlarında yoksa tanınmaz.
+- Anahtara benzeyen uzun diziler (oturum kimliği, izleme numarası) da kapatılır; ayırt edilemez ve AI değerlendirmesi için gerekmez.
+- Maskeleme e-posta gelirken yapılır. Maskeleme kuralı ya da listesi değişince eski vakalar değişmez: `clear-cases` ile temizleyip yeniden çekin.
 - `ad.soyad (at) kurum` gibi yazımlar yerel görünümde kalır; AI'a gönderim engellenir.
 - Bu yüzden kurum, müşteri ve alan adı listelerini canlıdan önce doldurun ve *Maskeleme testi* ekranını kullanın.
 

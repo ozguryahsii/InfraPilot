@@ -272,3 +272,34 @@ def test_no_token_outside_the_users_request(org):
     with pytest.raises(PermissionRequiredError) as e:
         graph.delegated_token()
     assert e.value.code == "GRAPH_SIGNIN"
+
+
+def test_cleared_case_comes_back_with_todays_masking(org, settings, monkeypatch):
+    """Maskeleme değişince: vakaları temizle, aynı dosyayı OneDrive'dan yeniden çek, gönderilecek veriye bak."""
+    from app import cli
+
+    body = "203.0.113.9 IP'sinin blacklist'e eklenmesi ve elif.ornek kullanıcısının parolasının resetlenmesi önerilir."
+    raw = eml(body + "\nBildirim: q8Zr2Lk9Xw4Tn7Vb1Mc6Yp3Hd5Jf0Gs", mid="onedrive-2")
+    monkeypatch.setattr(graph.GraphSource, "read", lambda self, item_id, cap: raw)
+    monkeypatch.setattr(cli, "get_settings", lambda: settings.model_copy(update={"app_env": "demo"}))
+    c = org.client("analyst")
+    signin(c)
+
+    def fetch():
+        c.post(f"{S}/sources/{org.graph_id}/sync")
+        for _ in range(100):
+            items = c.get(f"{S}/incidents").json()["items"]
+            if not onedrive_auth._syncing:
+                return [i["id"] for i in items]
+            time.sleep(0.05)
+
+    first = fetch()
+    assert len(first) == 1 and fetch() == first  # aynı dosya iki kez vaka olmaz
+    cli.main(["clear-cases", "--yes"])
+    assert c.get(f"{S}/incidents").json()["total"] == 0
+    again = fetch()
+    assert len(again) == 1 and again != first
+    p = c.get(f"{S}/incidents/{again[0]}/egress-preview").json()
+    assert "elif.ornek" not in str(p) and "q8Zr2Lk9" not in str(p) and "USER_001" in str(p)
+    assert p["payload"] and not p["blocked_reasons"]
+    assert "elif.ornek" not in dump()

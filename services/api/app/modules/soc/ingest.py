@@ -226,6 +226,14 @@ def _store(db: Session, item: SourceItem, src: Source, mail: ParsedMail, digest:
                 hosts=[r[k] for k in ("host", "src_host", "dst_host") if r.get(k)],
             )
 
+    # Bir yerde kullanıcı diye geçen ad, öteki metinlerde de maskelensin diye önce hepsi taranır.
+    m.discover(
+        mail.subject,
+        mail.description,
+        *mail.fields.values(),
+        *(t for _, t in mail.text_attachments),
+        *(v for c in mail.csvs for _, r in c.samples for v in r.values()),
+    )
     title = m.text(mail.fields.get("rule") or mail.subject or "Başlıksız bildirim")[:300]
     if inc is None:
         inc = Incident(

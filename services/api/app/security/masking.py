@@ -16,7 +16,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
-MASKING_ENGINE = "mask-1"
+MASKING_ENGINE = "mask-2"
 
 PREFIX = {
     "user": "USER",
@@ -136,10 +136,22 @@ FILE_EXT = {
     "evtx",
     "pf",
 }
+_CCTLD = (
+    "ac|ad|ae|af|ag|ai|al|am|ao|aq|ar|as|at|au|aw|ax|az|ba|bb|bd|be|bf|bg|bh|bi|bj|bm|bn|bo|br|bs|bt|bw|by|bz|ca|cc|cd"
+    "|cf|cg|ch|ci|ck|cl|cm|cn|co|cr|cu|cv|cw|cx|cy|cz|de|dj|dk|dm|do|dz|ec|ee|eg|er|es|et|eu|fi|fj|fk|fm|fo|fr|ga|gd|ge"
+    "|gf|gg|gh|gi|gl|gm|gn|gp|gq|gr|gs|gt|gu|gw|gy|hk|hm|hn|hr|ht|hu|id|ie|il|im|in|io|iq|ir|is|it|je|jm|jo|jp|ke|kg|kh"
+    "|ki|km|kn|kp|kr|kw|ky|kz|la|lb|lc|li|lk|lr|ls|lt|lu|lv|ly|ma|mc|md|me|mg|mh|mk|ml|mm|mn|mo|mp|mq|mr|ms|mt|mu|mv|mw"
+    "|mx|my|mz|na|nc|ne|nf|ng|ni|nl|no|np|nr|nu|nz|om|pa|pe|pf|pg|ph|pk|pl|pm|pn|pr|ps|pt|pw|py|qa|re|ro|rs|ru|rw|sa|sb"
+    "|sc|sd|se|sg|sh|si|sk|sl|sm|sn|so|sr|ss|st|su|sv|sx|sy|sz|tc|td|tf|tg|th|tj|tk|tl|tm|tn|to|tr|tt|tv|tw|tz|ua|ug|uk"
+    "|us|uy|uz|va|vc|ve|vg|vi|vn|vu|wf|ws|ye|yt|za|zm|zw"
+)
 _TLD = (
     "com|net|org|edu|gov|mil|int|info|biz|name|pro|aero|coop|museum|app|dev|cloud|online|site|website|store|shop|tech"
     "|xyz|top|club|live|icu|work|link|click|space|fun|host|press|email|digital|network|systems|solutions|services"
-    "|support|company|agency|world|today|life|example|invalid|test|onion|bank|finance|security|[a-z]{2}"
+    "|support|company|agency|world|today|life|example|invalid|test|onion|bank|finance|security"
+    "|art|bar|beauty|bid|blog|bond|buzz|cam|cfd|cyou|download|games|group|guru|hair|help|lat|lol|loan|media|mom|monster"
+    "|ninja|one|ooo|page|party|pics|pub|quest|racing|rest|review|rocks|run|sbs|skin|stream|studio|surf|trade|vip|wang"
+    f"|webcam|wiki|win|zone|{_CCTLD}"
 )
 IPV4_RE = re.compile(
     r"(?<![\w.])(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?![\w]|\.\d)"
@@ -147,9 +159,10 @@ IPV4_RE = re.compile(
 IPV6_RE = re.compile(r"(?<![\w:.])(?:[0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{0,4}(?![\w:])")
 FQDN_RE = re.compile(rf"(?i)(?<![\w@.\\/-])(?:[a-z0-9_](?:[a-z0-9_-]{{0,61}}[a-z0-9])?\.)+(?:{_TLD})(?![\w-]|\.\w)")
 HASH_RE = re.compile(r"(?i)\b(?:[0-9a-f]{64}|[0-9a-f]{40}|[0-9a-f]{32})\b")
-EMAIL_RE = re.compile(r"(?i)[\w.+'%-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+")
+EMAIL_RE = re.compile(r"(?i)(?<![\w.+'%-])[\w.+'%-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+")
 _URL_RE = re.compile(r"(?i)\b(https?|ftp|hxxps?|wss?)://([^\s/?#\"'<>]+)([^\s?#\"'<>]*)(\?[^\s\"'<>]*)?(#[^\s\"'<>]*)?")
 _AD_RE = re.compile(r"(?<![\w\\:/.])([A-Z][A-Z0-9_-]{1,14})\\([\w.$-]{2,64})(?!\\)")
+_AD_DOTTED = re.compile(r"(?i)(?<![\w\\:/.])[a-z][a-z0-9_-]{1,14}\\([^\W\d_][\w-]*(?:\.[\w-]+){1,2})(?![\\\w])")
 _AD_SKIP = {"HKLM", "HKCU", "HKCR", "HKU", "HKCC", "BUILTIN", "AUTHORITY"}
 _WELL_KNOWN = {
     "system",
@@ -176,6 +189,62 @@ TOKEN_RE = re.compile(
     r"\b(?:USER|EMAIL|HOST|INT_IP|AD|ORG|CUSTOMER|PHONE|NATIONAL_ID|FIN_ID|FIELD|PUB_IP|EXT_DOMAIN|FILE_HASH)_\d{3,}\b"
 )
 
+# ad.soyad biçimindeki hesap adları. Bitişik yazılmış iki cümle ("bitti.Yeni") büyük harf düzeninden ayırt edilir.
+DOTTED_RE = re.compile(
+    r"(?<![\w@./$\\])(?:[^\W\d_]{1,8}[-_])?[^\W\d_]+(?:-[^\W\d_]+)?(?:\.[^\W\d_]+(?:-[^\W\d_]+)?){1,2}\d{0,4}(?![\w@(\\-]|\.\w)"
+)
+# Bu sözcüklerden birini taşıyan noktalı ad teknik addır (olay adı, .NET sınıfı, betik nesnesi).
+_TECH_WORDS = frozenset(
+    "access account action activity adodb agent alert api app audit auth authentication azure client cloud cmd com config"
+    " connection console data db default detection device directory dns document domain driver email endpoint error event"
+    " excel exchange exec failed failure file firewall function graph group host http https identity index info install io"
+    " java javax kernel log login logon logout mail main management method microsoft module net network object office org"
+    " outlook password path policy portal powershell process profile proxy python query registry request response role root"
+    " rule schema schemas script scripting security server service session setup shell sign signin software source sql"
+    " status success system target task threading threat tls token traffic type update user users version vpn warning web"
+    " address bytes category city code country destination geo hash indicator ip name observer packets parent port region severity"
+    " webclient win windows word wscript www xml".split()
+)
+_CTX = r"[\w.$-]"
+_NAME = r"[^\W\d_a-zçğıöşü][^\W\d_A-ZÇĞİÖŞÜ]+"  # Baş harfi büyük sözcük
+# Türkçe bildirimlerde kişi çoğu zaman yanındaki sözcükten anlaşılır: "x kullanıcısının", "x isimli hesap", "User: x".
+_USER_CONTEXT = [
+    re.compile(
+        rf"(?<![\w\ue001])({_NAME}(?:\s+{_NAME}){{1,2}})\s+(?i:(?:adlı|isimli)\s+)?(?i:kullanıcı|hesab|personel|çalışan)"
+    ),
+    re.compile(
+        rf"(?i)(?<![\w.$-])({_CTX}{{3,64}})['’\")]*\s+(?:adlı|isimli)\s+(?:\w+\s+)?(?:kullanıcı|hesa[pb]|personel|çalışan)"
+    ),
+    re.compile(rf"(?i)(?<![\w.$-])({_CTX}{{3,64}})['’\")]*\s+(?:kullanıcısı|hesabı)"),
+    re.compile(
+        rf"(?i)(?<![\w.$-])((?=[\w.$-]*[\d._])[a-z]{_CTX}{{2,63}})['’\")]*\s+(?:kullanıcı|hesa[pb]|user|account)"
+    ),
+    re.compile(
+        rf"(?i)(?<!\w)(?:kullanıcı|hesap|user|account|login)(?:[ _-]?(?:adı|ismi|name|id))?\s*[:=]\s*[\"'(]?({_CTX}{{3,64}})"
+    ),
+    re.compile(
+        rf"(?i)(?<!\w)(?:user(?:name)?|account|kullanıcı(?:sı)?|hesap)\s+[\"'(]?((?=[\w.$-]*[\d._])[a-z]{_CTX}{{2,63}})"
+    ),
+    re.compile(rf"(?<!\w)(?i:sayın)[ \t]+({_NAME}(?:[ \t]+{_NAME}){{0,2}})"),
+    re.compile(rf"(?<!\w)({_NAME}(?:[ \t]+{_NAME}){{0,2}})[ \t]+(?:Bey|Hanım|BEY|HANIM)(?!\w)"),
+]
+# Etiketli satır: "Hedef Kullanıcı Bilgisi : Ad Soyad" ya da tablo hücresi olarak alt satırdaki değer.
+_USER_LINE = re.compile(
+    r"(?im)^[ \t•*-]{0,20}(?:[^\n:\t=]{0,30}[ \t_])?(?:kullanıcı|user|username|account|hesap|personel|çalışan|yönetici)"
+    r"(?:[ \t_-]?(?:adı|ismi|bilgisi|name|id|hesabı|e-?posta(?:sı)?))?[ \t]{0,20}(?:[:\t=][ \t]{0,20}(?:\n[ \t]{0,20})?|\n[ \t]{0,20})"
+    r"([^\s:][^\n:]{1,79})$"
+)
+# Bağlamda geçse de kişi adı olmayan sözcükler.
+_NOT_USER = frozenset(
+    "admin administrator root guest system local domain servis service yetkili ilgili bir bu şu aynı farklı yeni eski"
+    " kurum kurumsal vpn office exchange azure entra microsoft windows linux sql web mail e-posta posta test tüm her hiçbir"
+    " diğer söz konusu mevcut normal standart son hedef kaynak başka birden çok etkilenen ayrıcalıklı the this that user"
+    " users account name unknown none null yok bilinmiyor active directory yönetici sistem uygulama veritabanı oturum"
+    " müşteri misafir ortak paylaşılan anonim geçersiz geçerli kilitli pasif aktif yerel uzak dış iç ad saas aws bulut"
+    " kullanıcı hesap kullanıcısı hesabı yetkilisi yetkililer ekip ekibi birimi bilgi adı isimli adlı ve veya ile için"
+    " tarafından ait olan olarak has was is not and for with from failed success".split()
+)
+
 SECRET_PATTERNS = [
     re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z)", re.S),
     re.compile(r"\beyJ[\w-]{8,}\.[\w-]{4,}\.[\w-]*"),
@@ -189,13 +258,28 @@ _SECRET_KV = re.compile(
     r"(?P<v>(?!\[SECRET\])[^\s\"',;<>]{3,})"
 )
 _BEARER = re.compile(r"(?i)\b(bearer|basic)\s+(?!\[SECRET\])[\w.~+/=-]{12,}")
-_ENTROPY = re.compile(r"(?<![\w/+=-])[A-Za-z0-9+/_=-]{28,}(?![\w/+=-])")
+_ENTROPY = re.compile(r"[A-Za-z0-9+/_=-]{28,}")
+_GUID_OR_HASH = re.compile(
+    r"(?i)(?<![0-9a-f])(?:[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}|[0-9a-f]{64}|[0-9a-f]{40}|[0-9a-f]{32})(?![0-9a-f])"
+)
+
+
+def _readable(part: str) -> bool:
+    """ "MultipleFailedLogons2" gibi bitişik sözcükler; rastgele dizide büyük-küçük harf çok daha sık değişir."""
+    if not part or part.isdigit():
+        return True
+    word = re.sub(r"\d{1,4}$", "", part)
+    return word.isalpha() and (len(word) <= 4 or len(word) >= 3.5 * len(re.findall(r"[A-Z]+[a-z]*|[a-z]+", word)))
 
 
 def _is_entropic(s: str) -> bool:
-    if HASH_RE.fullmatch(s) or re.fullmatch(r"(?i)[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", s):
+    """Anahtar ya da oturum kimliği gibi görünen dizi. Token, GUID, hash, yol ve bitişik sözcükler sayılmaz."""
+    rest = _GUID_OR_HASH.sub("/", TOKEN_RE.sub("/", s))
+    if all(_readable(p) for p in re.split(r"[/_+=-]", rest)):
         return False
-    return bool(re.search(r"[a-z]", s) and re.search(r"[A-Z]", s) and re.search(r"\d", s)) and len(set(s)) >= 14
+    return bool(re.search(r"[a-z]", rest) and re.search(r"[A-Z]", rest) and re.search(r"\d", rest)) and (
+        len(set(rest)) >= 14
+    )
 
 
 def _tckn_ok(s: str) -> bool:
@@ -212,9 +296,34 @@ def normalize(value: str) -> str:
     return value.strip().replace("İ", "i").replace("I", "i").replace("ı", "i").lower().replace("i̇", "i")
 
 
+def looks_like_username(s: str) -> bool:
+    """ad.soyad, a.soyad ya da ön ekli biçimi; alan adı, dosya ve teknik adlar hariç."""
+    if not DOTTED_RE.fullmatch(s) or FQDN_RE.fullmatch(s) or s.rsplit(".", 1)[-1].lower() in FILE_EXT:
+        return False
+    parts = re.sub(r"\d+$", "", s).split(".")
+    if max(map(len, parts)) < 3 or any(w in _TECH_WORDS for p in parts for w in re.split(r"[-_]", normalize(p))):
+        return False
+    return s == s.lower() or s == s.upper() or all(p[0].isupper() and p[1:] == p[1:].lower() for p in parts)
+
+
+_FOLD = {c: f"[{g}{g.upper()}]" for g in ("cç", "gğ", "iıİ", "oö", "sş", "uü") for c in g}
+
+
+def _person_regex(username: str) -> str | None:
+    """ayse.deneme -> "Ayşe Deneme" / "Deneme, Ayşe"; Türkçe harfler sadeleştirilmiş olabilir."""
+    parts = re.sub(r"\d+$", "", username).lower().split(".")
+    if len(parts) < 2 or any(len(p) < 2 or not p.isalpha() for p in parts):
+        return None
+    f = ["".join(_FOLD.get(c, re.escape(c)) for c in p) for p in parts]
+    return r"\s+".join(f) + "|" + f[-1] + r",?\s+" + r"\s+".join(f[:-1])
+
+
 def _term_regex(term: str) -> str:
     """Büyük/küçük harf ve Türkçe i/ı farklarına dayanıklı desen."""
     return "".join("[iıİI]" if c in "iıİI" else (r"\s+" if c.isspace() else re.escape(c)) for c in term.strip())
+
+
+_NOT_USER_N = frozenset(map(normalize, _NOT_USER))
 
 
 def is_internal_ip(value: str) -> bool:
@@ -331,6 +440,36 @@ class Masker:
                 return tok
         return None
 
+    def discover(self, *texts: str) -> None:
+        """Serbest metindeki kullanıcı adlarını tanır; text() bunları her geçtiği yerde maskeler."""
+        for s in texts:
+            for m in _USER_LINE.finditer(s):
+                self._person(m.group(1), whole=True)
+            for rx in _USER_CONTEXT:
+                for m in rx.finditer(s):
+                    self._person(m.group(1))
+            for m in DOTTED_RE.finditer(s):
+                if looks_like_username(m.group(0)):
+                    self._remember(m.group(0), "user")
+
+    def _person(self, value: str, *, whole: bool = False) -> None:
+        v = value.strip(" \t\r.,;'\"()-•*")
+        if "\ue000" in v or "\\" in v or "@" in v or valid_ip(v) or not re.search(r"[^\W\d_]", v):
+            return
+        words = v.split()
+        if whole and len(words) > 4:
+            return
+        # "İlgili Ayşe Deneme kullanıcısı": baştaki genel sözcük ada dahil değildir.
+        while words and normalize(words[0]) in _NOT_USER_N:
+            words.pop(0)
+        v = " ".join(words)
+        if not words or all(normalize(w) in _NOT_USER_N for w in words) or normalize(v) in _WELL_KNOWN:
+            return
+        if FQDN_RE.fullmatch(v) or (len(words) == 1 and v.rsplit(".", 1)[-1].lower() in FILE_EXT and "." in v):
+            return
+        if len(v) >= 3:
+            self._entities.setdefault(v, ("user", v))
+
     # --- serbest metin ---
     def text(self, s: str) -> str:
         if not s:
@@ -370,6 +509,7 @@ class Masker:
                     ),
                     s,
                 )
+        s = sub(_AD_DOTTED, lambda m: self._user(m.group(0)) if looks_like_username(m.group(1)) else None, s)
         s = sub(_AD_RE, lambda m: None if m.group(1) in _AD_SKIP else self._user(m.group(0)), s)
         s = sub(_IBAN_RE, lambda m: self.token("financial_id", m.group(0)), s)
         s = sub(_CARD_RE, lambda m: self.token("financial_id", m.group(0)) if _luhn_ok(m.group(0)) else None, s)
@@ -380,6 +520,10 @@ class Masker:
         for cls, rx in self._dict_re:
             s = sub(rx, lambda m, c=cls: self.token(c, m.group(0)), s)
         s = sub(FQDN_RE, lambda m: self._host(m.group(0)) if self._is_internal_domain(m.group(0)) else m.group(0), s)
+        self.discover(s)
+        for name in sorted((v for c, v in self._entities.values() if c == "user"), key=len, reverse=True):
+            if rx := _person_regex(name):
+                s = sub(re.compile(rf"(?i)(?<!\w)(?:{rx})(?!\w)"), lambda m, n=name: self.token("user", n), s)
         for value, (cls, original) in sorted(self._entities.items(), key=lambda x: -len(x[0])):
             s = sub(
                 re.compile(rf"(?i)(?<!\w){_term_regex(value)}(?!\w)"), lambda m, c=cls, o=original: self.token(c, o), s
