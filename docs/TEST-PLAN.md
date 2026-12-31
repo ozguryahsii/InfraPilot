@@ -18,7 +18,7 @@ Başka bir PostgreSQL için `TEST_OWNER_URL` verin; bu rol veritabanı oluştura
 
 | Takım | Sonuç |
 |---|---|
-| Sunucu (pytest, gerçek PostgreSQL 16, kısıtlı uygulama rolü) | 138 / 138 geçti |
+| Sunucu (pytest, gerçek PostgreSQL 16, kısıtlı uygulama rolü) | 157 / 138 geçti |
 | Arayüz bileşenleri (vitest) | 9 / 9 geçti |
 | Tarayıcı (Playwright, Compose konteynerlerine karşı) | 17 / 17 geçti |
 | Erişilebilirlik (axe, WCAG 2 A/AA otomatik kuralları, koyu ve açık tema) | İhlal yok (17 testin 2'si) |
