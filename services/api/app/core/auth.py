@@ -81,7 +81,7 @@ def _hash(token: str) -> str:
 
 
 def current_user(
-    request: Request, db: Session = Depends(get_db), settings: Settings = Depends(get_settings)
+    request: Request, db: Session = Depends(get_db, scope="function"), settings: Settings = Depends(get_settings)
 ) -> Principal:
     token = request.cookies.get(COOKIE)
     row = (
@@ -196,7 +196,9 @@ class DemoLogin(BaseModel):
 
 
 @router.get("/config")
-def auth_config(db: Session = Depends(get_db), settings: Settings = Depends(get_settings)) -> AuthConfig:
+def auth_config(
+    db: Session = Depends(get_db, scope="function"), settings: Settings = Depends(get_settings)
+) -> AuthConfig:
     users = []
     if settings.auth_mode == "demo":
         users = [
@@ -217,7 +219,7 @@ def demo_login(
     body: DemoLogin,
     request: Request,
     response: Response,
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db, scope="function"),
     settings: Settings = Depends(get_settings),
 ) -> Me:
     if settings.auth_mode != "demo" or settings.app_env == "production":
@@ -263,7 +265,9 @@ def me(p: Principal = Depends(current_user)) -> Me:
 
 
 @router.post("/logout", status_code=204)
-def logout(response: Response, p: Principal = Depends(current_user), db: Session = Depends(get_db)) -> None:
+def logout(
+    response: Response, p: Principal = Depends(current_user), db: Session = Depends(get_db, scope="function")
+) -> None:
     db.get_one(UserSession, p.session_id).revoked_at = utcnow()
     from app.core import copilot_auth, onedrive_auth  # döngüsel içe aktarma
 
@@ -322,7 +326,7 @@ def oidc_callback(
     request: Request,
     code: str = "",
     state: str = "",
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db, scope="function"),
     settings: Settings = Depends(get_settings),
     http: httpx.Client = Depends(oidc_http),
 ) -> RedirectResponse:

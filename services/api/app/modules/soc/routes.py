@@ -137,7 +137,7 @@ def list_incidents(
     sort: Literal["received_at", "updated_at", "severity", "case_no", "title"] = "updated_at",
     order: Literal["asc", "desc"] = "desc",
     p: Principal = Read,
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db, scope="function"),
 ) -> schemas.IncidentPage:
     cond = f.conditions(p)
     total = db.scalar(select(func.count()).select_from(Incident).where(*cond)) or 0
@@ -162,7 +162,9 @@ def csv_safe(v: Any) -> str:
 
 @router.get("/incidents/export", response_class=Response)
 def export_incidents(
-    f: Filters = Depends(), p: Principal = Depends(require("incident:export")), db: Session = Depends(get_db)
+    f: Filters = Depends(),
+    p: Principal = Depends(require("incident:export")),
+    db: Session = Depends(get_db, scope="function"),
 ) -> Response:
     rows = db.scalars(select(Incident).where(*f.conditions(p)).order_by(Incident.received_at.desc()).limit(5000)).all()
     buf = io.StringIO()
@@ -190,7 +192,9 @@ def export_incidents(
 
 
 @router.get("/incidents/{iid}")
-def get_incident(iid: UUID, p: Principal = Read, db: Session = Depends(get_db)) -> schemas.IncidentDetail:
+def get_incident(
+    iid: UUID, p: Principal = Read, db: Session = Depends(get_db, scope="function")
+) -> schemas.IncidentDetail:
     inc = _incident(db, p, iid)
     S = schemas
     analyses = [
@@ -242,7 +246,7 @@ def get_incident(iid: UUID, p: Principal = Read, db: Session = Depends(get_db)) 
 
 @router.get("/incidents/{iid}/evidence")
 def get_evidence(
-    iid: UUID, version: int | None = None, p: Principal = Read, db: Session = Depends(get_db)
+    iid: UUID, version: int | None = None, p: Principal = Read, db: Session = Depends(get_db, scope="function")
 ) -> list[schemas.EvidenceOut]:
     _incident(db, p, iid)
     q = select(EvidenceRow, EvidenceVersion.version).join(EvidenceVersion).where(EvidenceRow.incident_id == iid)
@@ -264,12 +268,16 @@ def get_evidence(
 
 
 @router.get("/incidents/{iid}/similar")
-def get_similar(iid: UUID, p: Principal = Read, db: Session = Depends(get_db)) -> list[schemas.SimilarCase]:
+def get_similar(
+    iid: UUID, p: Principal = Read, db: Session = Depends(get_db, scope="function")
+) -> list[schemas.SimilarCase]:
     return [schemas.SimilarCase(**s) for s in find_similar(db, _incident(db, p, iid), 5)]
 
 
 @router.post("/incidents/{iid}/seen", status_code=204)
-def mark_seen(iid: UUID, p: Principal = Depends(require("note:write")), db: Session = Depends(get_db)) -> None:
+def mark_seen(
+    iid: UUID, p: Principal = Depends(require("note:write")), db: Session = Depends(get_db, scope="function")
+) -> None:
     _incident(db, p, iid, lock=True).unseen_update = False
 
 
@@ -278,7 +286,7 @@ def create_review(
     iid: UUID,
     body: schemas.ReviewIn,
     p: Principal = Depends(require("review:write")),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db, scope="function"),
     s: Settings = Depends(get_settings),
 ) -> schemas.ReviewOut:
     r = reviews.save_review(db, p, _incident(db, p, iid, lock=True), s, **body.model_dump())
@@ -287,7 +295,10 @@ def create_review(
 
 @router.post("/incidents/{iid}/workflow")
 def change_workflow(
-    iid: UUID, body: schemas.WorkflowIn, p: Principal = Depends(require("review:write")), db: Session = Depends(get_db)
+    iid: UUID,
+    body: schemas.WorkflowIn,
+    p: Principal = Depends(require("review:write")),
+    db: Session = Depends(get_db, scope="function"),
 ) -> schemas.IncidentRow:
     inc = _incident(db, p, iid, lock=True)
     reviews.set_workflow(db, p, inc, body.status)
@@ -299,7 +310,7 @@ def create_note(
     iid: UUID,
     body: schemas.NoteIn,
     p: Principal = Depends(require("note:write")),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db, scope="function"),
     s: Settings = Depends(get_settings),
 ) -> schemas.NoteOut:
     n = reviews.add_note(db, p, _incident(db, p, iid, lock=True), s, body.body)
@@ -310,7 +321,7 @@ def create_note(
 def reprocess(
     iid: UUID,
     p: Principal = Depends(require("incident:reprocess")),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db, scope="function"),
     s: Settings = Depends(get_settings),
 ) -> schemas.JobRef:
     own = copilot_auth.active(db, p.org_id)
@@ -339,7 +350,7 @@ def reprocess(
 def egress_preview(
     iid: UUID,
     p: Principal = Depends(require("egress:preview")),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db, scope="function"),
     s: Settings = Depends(get_settings),
 ) -> schemas.EgressPreview:
     from app.modules.soc.ingest import active_policy
@@ -361,7 +372,7 @@ def view_raw(
     body: schemas.RawIn,
     response: Response,
     p: Principal = Depends(require("raw:read")),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db, scope="function"),
     s: Settings = Depends(get_settings),
 ) -> schemas.RawOut:
     """Ham içeriği kaynaktan anlık okur; saklamaz. Görüntüleme gerekçesiyle denetime yazılır."""
@@ -400,7 +411,7 @@ def view_raw(
 
 @router.get("/incidents/{iid}/audit")
 def incident_audit(
-    iid: UUID, p: Principal = Depends(require("incident:audit")), db: Session = Depends(get_db)
+    iid: UUID, p: Principal = Depends(require("incident:audit")), db: Session = Depends(get_db, scope="function")
 ) -> list[schemas.AuditOut]:
     _incident(db, p, iid)
     return [
@@ -423,7 +434,7 @@ def get_metrics(
     date_from: datetime | None = Query(None, alias="from"),
     date_to: datetime | None = Query(None, alias="to"),
     p: Principal = Read,
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db, scope="function"),
 ) -> schemas.Metrics:
     end = date_to or utcnow()
     start = date_from or end - timedelta(days=7)
@@ -481,7 +492,7 @@ def source_out(src: Source, s: Settings, p: Principal) -> schemas.SourceOut:
 
 @router.get("/sources")
 def list_sources(
-    p: Principal = Read, db: Session = Depends(get_db), s: Settings = Depends(get_settings)
+    p: Principal = Read, db: Session = Depends(get_db, scope="function"), s: Settings = Depends(get_settings)
 ) -> list[schemas.SourceOut]:
     return [
         source_out(x, s, p)
@@ -496,7 +507,7 @@ def update_source(
     sid: UUID,
     body: schemas.SourceIn,
     p: Principal = Depends(require("source:manage")),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db, scope="function"),
     s: Settings = Depends(get_settings),
 ) -> schemas.SourceOut:
     src = _source(db, p, sid)
@@ -521,7 +532,7 @@ def set_connection(
     sid: UUID,
     body: schemas.GraphConnection,
     p: Principal = Depends(require("source:manage")),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db, scope="function"),
     s: Settings = Depends(get_settings),
 ) -> schemas.SourceOut:
     """OneDrive kimliklerini kaydeder. Sır kabul edilmez; okuma yine kullanıcının Microsoft oturumunu ister."""
@@ -568,7 +579,7 @@ def set_connection(
 def test_source(
     sid: UUID,
     p: Principal = Depends(require("source:manage")),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db, scope="function"),
     s: Settings = Depends(get_settings),
 ) -> schemas.SourceOut:
     from app.core.errors import ProcessingError
@@ -600,7 +611,7 @@ def test_source(
 def sync(
     sid: UUID,
     p: Principal = Depends(require("job:retry")),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db, scope="function"),
     s: Settings = Depends(get_settings),
 ) -> schemas.JobRef:
     src = _source(db, p, sid)
@@ -644,7 +655,7 @@ def list_jobs(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
     p: Principal = Depends(require("job:read")),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db, scope="function"),
 ) -> schemas.JobPage:
     j = IngestionJob
     cond = [j.organization_id == p.org_id]
@@ -702,7 +713,7 @@ def list_jobs(
 def retry_job(
     jid: UUID,
     p: Principal = Depends(require("job:retry")),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db, scope="function"),
     s: Settings = Depends(get_settings),
 ) -> schemas.JobRef:
     job = db.scalar(select(IngestionJob).where(IngestionJob.id == jid, IngestionJob.organization_id == p.org_id))
@@ -754,7 +765,7 @@ def list_knowledge(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
     p: Principal = Depends(require("knowledge:read")),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db, scope="function"),
 ) -> schemas.KnowledgePage:
     k = KnowledgeItem
     org = k.organization_id == p.org_id
@@ -835,7 +846,7 @@ def decide(
     kid: UUID,
     body: schemas.KnowledgeIn,
     p: Principal = Depends(require("knowledge:decide")),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db, scope="function"),
     s: Settings = Depends(get_settings),
 ) -> None:
     k = db.scalar(

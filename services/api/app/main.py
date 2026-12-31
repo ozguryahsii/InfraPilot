@@ -73,7 +73,7 @@ def create_app() -> FastAPI:
         return JSONResponse({"detail": e.detail}, e.status_code, headers=e.headers)
 
     @app.get("/api/health", tags=["platform"])
-    def health(db: Session = Depends(get_db)) -> dict[str, str]:
+    def health(db: Session = Depends(get_db, scope="function")) -> dict[str, str]:
         db.execute(text("SELECT 1"))
         return {"status": "ok"}
 

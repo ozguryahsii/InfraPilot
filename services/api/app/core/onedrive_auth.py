@@ -161,7 +161,7 @@ class SignInUrl(BaseModel):
 @router.get("")
 def status(
     p: Principal = Depends(require("incident:read")),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db, scope="function"),
     s: Settings = Depends(get_settings),
 ) -> OneDriveStatus:
     tok = SIGNIN.current(SIGNIN.key_for(p))
@@ -175,7 +175,7 @@ def login(
     body: SignInIn,
     response: Response,
     p: Principal = Use,
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db, scope="function"),
     s: Settings = Depends(get_settings),
 ) -> SignInUrl:
     if not (app := _app(db, p.org_id, s)):
@@ -190,7 +190,7 @@ def callback(
     request: Request,
     code: str = "",
     state: str = "",
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db, scope="function"),
     s: Settings = Depends(get_settings),
     http: httpx.Client = Depends(onedrive_http),
 ) -> RedirectResponse:

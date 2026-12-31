@@ -37,5 +37,6 @@ def session_scope() -> Iterator[Session]:
 
 
 def get_db() -> Iterator[Session]:
+    """scope="function" ile kullanın: aksi hâlde yanıt, kayıt tamamlanmadan gönderilir."""
     with session_scope() as s:
         yield s

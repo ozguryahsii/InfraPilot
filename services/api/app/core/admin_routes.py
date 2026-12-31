@@ -43,7 +43,7 @@ def list_audit(
     page: int = Query(1, ge=1),
     page_size: int = Query(50, ge=1, le=200),
     p: Principal = Depends(require("audit:read")),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db, scope="function"),
 ) -> schemas.AuditPage:
     from app.modules.soc.routes import like
 
@@ -89,7 +89,9 @@ def _provider_out(name: str, cfg: ProviderConfig | None, s: Settings, p: Princip
 
 @router.get("/ai/providers")
 def list_providers(
-    p: Principal = Depends(require("incident:read")), db: Session = Depends(get_db), s: Settings = Depends(get_settings)
+    p: Principal = Depends(require("incident:read")),
+    db: Session = Depends(get_db, scope="function"),
+    s: Settings = Depends(get_settings),
 ) -> list[schemas.ProviderOut]:
     cfgs = {c.provider: c for c in db.scalars(select(ProviderConfig).where(ProviderConfig.organization_id == p.org_id))}
     return [_provider_out(n, cfgs.get(n), s, p) for n in registry.CATALOG]
@@ -100,7 +102,7 @@ def update_provider(
     name: str,
     body: schemas.ProviderIn,
     p: Principal = Depends(require("provider:manage")),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db, scope="function"),
     s: Settings = Depends(get_settings),
 ) -> schemas.ProviderOut:
     meta = registry.CATALOG.get(name)
@@ -182,13 +184,17 @@ def _policy_out(m: MaskPolicy) -> schemas.PolicyOut:
 
 
 @router.get("/masking/policy")
-def get_policy(p: Principal = Depends(require("policy:manage")), db: Session = Depends(get_db)) -> schemas.PolicyOut:
+def get_policy(
+    p: Principal = Depends(require("policy:manage")), db: Session = Depends(get_db, scope="function")
+) -> schemas.PolicyOut:
     return _policy_out(active_policy(db, p.org_id))
 
 
 @router.put("/masking/policy")
 def put_policy(
-    body: schemas.PolicyIn, p: Principal = Depends(require("policy:manage")), db: Session = Depends(get_db)
+    body: schemas.PolicyIn,
+    p: Principal = Depends(require("policy:manage")),
+    db: Session = Depends(get_db, scope="function"),
 ) -> schemas.PolicyOut:
     if bad := set(body.disabled_classes) - set(OPTIONAL_CLASSES):
         raise HTTPException(422, f"Kapatılamayan veya bilinmeyen sınıf: {', '.join(sorted(bad))}")
@@ -236,7 +242,7 @@ def put_policy(
 def test_masking(
     body: schemas.MaskTestIn,
     p: Principal = Depends(require("policy:manage")),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db, scope="function"),
     s: Settings = Depends(get_settings),
 ) -> schemas.MaskTestOut:
     pol = active_policy(db, p.org_id)
@@ -254,7 +260,9 @@ def test_masking(
 
 # --- Kullanıcılar ---
 @router.get("/users")
-def list_users(p: Principal = Depends(require("user:manage")), db: Session = Depends(get_db)) -> list[schemas.UserOut]:
+def list_users(
+    p: Principal = Depends(require("user:manage")), db: Session = Depends(get_db, scope="function")
+) -> list[schemas.UserOut]:
     return [
         schemas.UserOut(
             membership_id=m.id, name=u.display_name, role=m.role, raw_access=m.raw_access, is_self=u.id == p.user_id
@@ -270,7 +278,10 @@ def list_users(p: Principal = Depends(require("user:manage")), db: Session = Dep
 
 @router.patch("/users/{mid}")
 def update_user(
-    mid: UUID, body: schemas.UserIn, p: Principal = Depends(require("user:manage")), db: Session = Depends(get_db)
+    mid: UUID,
+    body: schemas.UserIn,
+    p: Principal = Depends(require("user:manage")),
+    db: Session = Depends(get_db, scope="function"),
 ) -> schemas.UserOut:
     row = db.execute(
         select(Membership, User)

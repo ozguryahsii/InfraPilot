@@ -140,7 +140,9 @@ class CopilotStatus(BaseModel):
 
 
 @router.get("")
-def status(p: Principal = Depends(require("incident:read")), db: Session = Depends(get_db)) -> CopilotStatus:
+def status(
+    p: Principal = Depends(require("incident:read")), db: Session = Depends(get_db, scope="function")
+) -> CopilotStatus:
     tok = SIGNIN.current(SIGNIN.key_for(p))
     return CopilotStatus(active=active(db, p.org_id), signed_in=bool(tok), account=tok.account if tok else None)
 
@@ -150,7 +152,7 @@ def login(
     body: SignInIn,
     response: Response,
     p: Principal = Use,
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db, scope="function"),
     s: Settings = Depends(get_settings),
 ) -> SignInUrl:
     cfg, app = _config(db, p.org_id), _app(db, p.org_id, s)
@@ -164,7 +166,7 @@ def callback(
     request: Request,
     code: str = "",
     state: str = "",
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db, scope="function"),
     s: Settings = Depends(get_settings),
     http: httpx.Client = Depends(copilot_http),
 ) -> RedirectResponse:
