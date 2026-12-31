@@ -109,7 +109,7 @@ export function Incidents() {
         {list.isPending ? <Loading rows={8} /> : list.isError ? <div className="p-4"><ErrorState error={list.error} retry={list.refetch} /></div> : (
           <>
             <p className="sr-only" aria-live="polite">{t("incidents.count", { n: list.data.total })}</p>
-            {list.data.items.length ? <IncidentTable rows={list.data.items} /> : <Empty title={t("incidents.empty")}>{t("incidents.emptyHint")}</Empty>}
+            {list.data.items.length ? <IncidentTable rows={list.data.items} /> : active > 0 || urlQ || range !== "all" || page > 1 ? <Empty title={t("incidents.empty")}>{t("incidents.emptyHint")}</Empty> : <Empty title={t("incidents.none")}>{t("incidents.noneHint")}</Empty>}
             <Pagination page={page} size={size} total={list.data.total} onPage={(p) => patch((n) => n.set("page", String(p)), true)} onSize={(s) => one("size", String(s))} />
           </>
         )}

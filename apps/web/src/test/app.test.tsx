@@ -97,6 +97,15 @@ describe("AI paneli", () => {
     mount(<AiPanel inc={inc({ latest_analysis: analysis({ result }) })} onEvidence={() => {}} />, []);
     expect(await screen.findByText(messages["aiPanel.mock"][0])).toBeInTheDocument();
   });
+  it("uzun listede ilk beşi gösterir, kalanı saklandığını söyleyip açar", async () => {
+    const checks = Array.from({ length: 8 }, (_, i) => `Kontrol ${i + 1}`);
+    const result = { summary_tr: "Özet", ai_assessment: "suspicious", confidence: "low", evidence_ids: ["E-001"], observations: [], hypotheses: [], unknowns: [], recommended_checks: checks, similar_case_ids: [], draft_reply_tr: "Taslak" };
+    mount(<AiPanel inc={inc({ latest_analysis: analysis({ result }) })} onEvidence={() => {}} />, []);
+    expect(await screen.findByText("Kontrol 5")).toBeInTheDocument();
+    expect(screen.queryByText("Kontrol 6")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "3 madde daha göster" }));
+    expect(screen.getByText("Kontrol 8")).toBeInTheDocument();
+  });
   it("engellenen gönderimi sonuç gibi değil, nedeniyle gösterir", async () => {
     mount(<AiPanel inc={inc({ ai_status: "blocked", latest_analysis: analysis({ status: "blocked", problems: ["residual:email"] }) })} onEvidence={() => {}} />, []);
     expect(await screen.findByText(messages["aiPanel.blocked"][0])).toBeInTheDocument();

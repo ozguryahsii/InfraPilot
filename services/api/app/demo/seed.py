@@ -38,11 +38,11 @@ USERS = [
     ("izleyici@demo.invalid", "Demo İzleyici", "viewer", False),
 ]
 # Raporlanan tablo sırası: yabancı anahtarlar nedeniyle TRUNCATE tek komutta yapılır.
-_WIPE = (
-    "audit_events, knowledge_items, analyst_reviews, analyst_notes, analyses, entity_tokens, evidence_rows, evidence_versions, "
-    "ingestion_jobs, source_item_events, source_items, incidents, sources, provider_configs, mask_policies, user_sessions, "
-    "memberships, users, organizations"
+_CASES = (
+    "knowledge_items, analyst_reviews, analyst_notes, analyses, entity_tokens, evidence_rows, evidence_versions, "
+    "ingestion_jobs, source_item_events, source_items, incidents"
 )
+_WIPE = f"audit_events, {_CASES}, sources, provider_configs, mask_policies, user_sessions, memberships, users, organizations"
 
 
 def ensure_roles(db: Session) -> None:
@@ -67,6 +67,16 @@ def reset(settings: Settings, owner_session: Session) -> None:
         raise SystemExit("Demo dışı kurum bulundu; sıfırlama durduruldu.")
     owner_session.execute(text(f"TRUNCATE {_WIPE} RESTART IDENTITY"))
     owner_session.execute(text("ALTER SEQUENCE incident_case_seq RESTART"))
+
+
+def clear_cases(settings: Settings, owner_session: Session) -> None:
+    """Vakaları ve onlardan üretilen her şeyi siler; ayarlar kalır. Örnek kaynak da gittiği için demo vakaları geri gelmez."""
+    _guard(settings)
+    owner_session.execute(text(f"TRUNCATE {_CASES} RESTART IDENTITY"))
+    owner_session.execute(text("ALTER SEQUENCE incident_case_seq RESTART"))
+    owner_session.execute(text("DELETE FROM sources WHERE kind = 'mock'"))
+    for org_id in owner_session.scalars(select(Organization.id)):
+        audit.record(owner_session, "cases.cleared", org_id=org_id)
 
 
 def seed(settings: Settings) -> bool:

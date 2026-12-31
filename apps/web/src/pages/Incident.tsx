@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Paperclip } from "lucide-react";
+import { ArrowDown, ArrowLeft, Paperclip } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { AiMeta, AiPanel, AiProblem, type AiResult } from "../components/AiPanel";
@@ -50,11 +50,11 @@ function OverviewTab({ inc }: { inc: Detail }) {
         </dl>
         {v?.description && <><h3 className="mt-5 mb-1.5 font-semibold">{t("detail.description")}</h3><p className="max-w-[75ch] whitespace-pre-wrap [overflow-wrap:anywhere]">{v.description}</p></>}
       </Panel>
-      <div className="grid items-start gap-5 md:grid-cols-2">
+      <div className="grid gap-5 md:grid-cols-2">
         <Panel title={t("detail.timeline")}><ol className="space-y-3 border-l border-line pl-4">{events.map((e, i) => <li key={i} className="relative"><span aria-hidden className="absolute top-1.5 -left-[20.5px] size-2 rounded-full bg-accent" />{e.text}<span className="block text-[13px] text-dim">{dateTime(e.at, lang)}</span></li>)}</ol></Panel>
-        <div className="space-y-5">
-          {att.length > 0 && <Panel title={t("detail.attachments")}><ul className="divide-y divide-line">{att.map((a, i) => <li key={i} className="flex items-start gap-2 py-2"><Paperclip size={15} className="mt-0.5 shrink-0 text-dim" aria-hidden /><span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{a.name}<span className="block text-[13px] text-dim">{bytes(a.size, lang)}{a.rows !== undefined && `, ${t("att.rows", { n: a.rows })}`}</span></span><span className={a.status === "quarantined" ? "text-danger-ink" : "text-dim"}>{code("att", a.status)}</span></li>)}</ul></Panel>}
-          <Panel title={t("detail.masked")}>{v && Object.keys(v.redaction_counts).length ? <ul className="space-y-1.5">{Object.entries(v.redaction_counts).map(([k, n]) => <li key={k} className="flex justify-between gap-3">{code("class", k)}<span className="tabular-nums">{n}</span></li>)}</ul> : <p className="text-dim">{t("detail.noMasked")}</p>}</Panel>
+        <div className="flex flex-col gap-5">
+          {att.length > 0 && <Panel className="flex-1" title={t("detail.attachments")}><ul className="divide-y divide-line">{att.map((a, i) => <li key={i} className="flex items-start gap-2 py-2"><Paperclip size={15} className="mt-0.5 shrink-0 text-dim" aria-hidden /><span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{a.name}<span className="block text-[13px] text-dim">{bytes(a.size, lang)}{a.rows !== undefined && `, ${t("att.rows", { n: a.rows })}`}</span></span><span className={a.status === "quarantined" ? "text-danger-ink" : "text-dim"}>{code("att", a.status)}</span></li>)}</ul></Panel>}
+          <Panel className="flex-1" title={t("detail.masked")}>{v && Object.keys(v.redaction_counts).length ? <ul className="space-y-1.5">{Object.entries(v.redaction_counts).map(([k, n]) => <li key={k} className="flex justify-between gap-3">{code("class", k)}<span className="tabular-nums">{n}</span></li>)}</ul> : <p className="text-dim">{t("detail.noMasked")}</p>}</Panel>
         </div>
       </div>
     </div>
@@ -142,30 +142,41 @@ export function IncidentPage() {
   const ev = useQuery({ queryKey: ["evidence", id, null, q.data?.evidence_version], enabled: !!q.data, queryFn: () => api<Evidence[]>(`/soc/incidents/${id}/evidence`) });
   const unseen = q.data?.unseen_update && can("note:write");
   useEffect(() => { if (unseen) api(`/soc/incidents/${id}/seen`, { method: "POST" }).then(() => qc.invalidateQueries({ queryKey: ["incidents"] })).catch(() => {}); }, [id, unseen, qc]);
+  const [target, setTarget] = useState<string | null>(null);
+  const shown = sp.get("tab") ?? "overview";
+  useEffect(() => { // sekme gerçekten değişip kutu görünür olduktan sonra
+    if (!target || shown !== "overview") return;
+    document.getElementById(target)?.scrollIntoView();
+    setTarget(null);
+  }, [target, shown]);
   if (q.isPending) return <Loading rows={8} />;
   if (q.isError) return <div className="max-w-xl"><ErrorState error={q.error} retry={q.refetch} /></div>;
   const inc = q.data;
   const tabs = [{ id: "overview", label: t("tab.overview") }, { id: "evidence", label: t("tab.evidence"), count: ev.data?.length }, { id: "ai", label: t("tab.ai"), count: inc.analyses.length }, { id: "notes", label: t("tab.notes"), count: inc.notes.length }, { id: "similar", label: t("tab.similar") }, ...(can("incident:audit") ? [{ id: "audit", label: t("tab.audit") }] : [])];
   const tab = tabs.some((x) => x.id === sp.get("tab")) ? sp.get("tab")! : "overview";
-  const openEvidence = (ref: string) => setSp({ tab: "evidence", ref }, { replace: true });
+  const openEvidence = (ref: string) => setSp({ tab: "evidence", ref }); // Geri düğmesi değerlendirmeye döndürür
+  const jump = (to: string) => { if (tab !== "overview") setSp({ tab: "overview" }, { replace: true }); setTarget(to); };
   return (
     <>
       <Link to="/soc/incidents" className="mb-3 inline-flex items-center gap-1.5 text-dim hover:text-ink"><ArrowLeft size={15} aria-hidden />{t("incident.back")}</Link>
       <h1 className="text-[22px] leading-7 font-semibold tracking-tight [overflow-wrap:anywhere]">{inc.title}</h1>
-      <div className="mt-2 mb-5 flex flex-wrap items-center gap-x-5 gap-y-2"><Severity value={inc.source_severity} /><span className="text-dim">{inc.case_no}</span><Assessment value={inc.ai_assessment} status={inc.ai_status} /><Verdict value={inc.current_verdict} stale={inc.verdict_stale} /><Workflow value={inc.workflow_status} /><span className="text-dim">{t("col.received")}: {dateTime(inc.received_at, lang)}</span></div>
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,65fr)_minmax(340px,35fr)]">
-        <div className="min-w-0">
-          <Tabs label={t("tab.label")} tabs={tabs} value={tab} onChange={(x) => setSp({ tab: x }, { replace: true })} />
-          <div role="tabpanel" id="tabpanel" aria-labelledby={`tab-${tab}`} className="pt-5">
-            {tab === "overview" && <OverviewTab inc={inc} />}
-            {tab === "evidence" && <EvidenceTab key={inc.id} inc={inc} focus={sp.get("ref")} />}
-            {tab === "ai" && <HistoryTab inc={inc} />}
-            {tab === "notes" && <NotesTab inc={inc} />}
-            {tab === "similar" && <SimilarTab id={inc.id} />}
-            {tab === "audit" && <AuditTab id={inc.id} />}
-          </div>
+      <div className="mt-2 mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2"><Severity value={inc.source_severity} /><span className="text-dim">{inc.case_no}</span><Assessment value={inc.ai_assessment} status={inc.ai_status} /><Verdict value={inc.current_verdict} stale={inc.verdict_stale} /><Workflow value={inc.workflow_status} /><span className="text-dim">{t("col.received")}: {dateTime(inc.received_at, lang)}</span></div>
+        <div className="flex flex-wrap gap-2"><Button small onClick={() => jump("ai")}><ArrowDown size={14} aria-hidden />{t("aiPanel.title")}</Button><Button small onClick={() => jump("review")}><ArrowDown size={14} aria-hidden />{t("review.title")}</Button></div>
+      </div>
+      <Tabs label={t("tab.label")} tabs={tabs} value={tab} onChange={(x) => setSp({ tab: x }, { replace: true })} />
+      <div role="tabpanel" id="tabpanel" aria-labelledby={`tab-${tab}`} className="pt-5">
+        {tab === "overview" && <OverviewTab inc={inc} />}
+        {tab === "evidence" && <EvidenceTab key={inc.id} inc={inc} focus={sp.get("ref")} />}
+        {tab === "ai" && <HistoryTab inc={inc} />}
+        {tab === "notes" && <NotesTab inc={inc} />}
+        {tab === "similar" && <SimilarTab id={inc.id} />}
+        {tab === "audit" && <AuditTab id={inc.id} />}
+        {/* Sekme değişince yarım kalan karar silinmesin diye kaldırılmaz, gizlenir. */}
+        <div hidden={tab !== "overview"} className="mt-5 space-y-5">
+          <div id="ai" className="scroll-mt-20"><AiPanel inc={inc} onEvidence={openEvidence} /></div>
+          <div id="review" className="scroll-mt-20"><ReviewPanel key={inc.id} inc={inc} evidence={ev.data ?? []} onEvidence={openEvidence} /></div>
         </div>
-        <div className="min-w-0 space-y-5"><AiPanel inc={inc} onEvidence={openEvidence} /><ReviewPanel key={inc.id} inc={inc} evidence={ev.data ?? []} onEvidence={openEvidence} /></div>
       </div>
     </>
   );

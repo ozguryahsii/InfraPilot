@@ -47,7 +47,7 @@ export function ReviewPanel({ inc, evidence, onEvidence }: { inc: Detail; eviden
       {active && !editing && (
         <div className="mb-4">
           <p className="mb-1 font-medium"><Verdict value={active.verdict} /></p>
-          <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{active.rationale}</p>
+          <p className="max-w-[90ch] whitespace-pre-wrap [overflow-wrap:anywhere]">{active.rationale}</p>
           {active.verification_steps && <p className="mt-1.5 text-dim">{t("review.verificationLabel")}: {active.verification_steps}</p>}
           <p className="mt-2">{active.evidence_refs.map((r) => <Cite key={r} id={r} onOpen={onEvidence} />)}</p>
           <p className="mt-2 text-[13px] text-dim">{t("review.byline", { who: active.analyst, at: dateTime(active.created_at, lang) })}</p>
@@ -57,18 +57,22 @@ export function ReviewPanel({ inc, evidence, onEvidence }: { inc: Detail; eviden
       {form && (
         <form onSubmit={submit} className="space-y-4">
           <fieldset><legend className="mb-1.5">{t("review.choose")}</legend>
-            <div className="grid gap-1.5">{VERDICTS.map((v) => (
+            <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">{VERDICTS.map((v) => (
               <label key={v} className={cx("flex cursor-pointer items-start gap-2.5 rounded-control border px-3 py-2", verdict === v ? "border-accent bg-accent-soft" : "border-line hover:border-dim")}>
                 <input type="radio" name="verdict" value={v} checked={verdict === v} onChange={() => setVerdict(v)} className="mt-0.5 size-4 accent-(--accent)" /><span>{t(`verdict.${v}`)}<span className="block text-[13px] text-dim">{t(`verdict.${v}.hint`)}</span></span>
               </label>))}</div>
           </fieldset>
+          <div className="grid gap-x-6 gap-y-4 lg:grid-cols-2">
+          <div className="space-y-4">
           <label className="block"><span className="mb-1.5 block">{t("review.rationale")}</span><textarea className="field h-24 py-2" value={rationale} onChange={(e) => setRationale(e.target.value)} maxLength={4000} aria-describedby="rat-hint" /><span id="rat-hint" className="text-[13px] text-dim">{t("review.rationaleHint")}</span></label>
+          <label className="block"><span className="mb-1.5 block">{t("review.verification")}</span><textarea className="field h-16 py-2" value={steps} onChange={(e) => setSteps(e.target.value)} maxLength={4000} /></label>
+          </div>
           <fieldset><legend className="mb-1.5">{t("review.evidence")}</legend>
-            <div className="max-h-44 overflow-y-auto rounded-control border border-line p-2">
+            <div className="max-h-56 overflow-y-auto rounded-control border border-line p-2">
               {evidence.map((e) => <label key={e.id} className="flex items-center gap-2 px-1 py-1"><input type="checkbox" className="size-4 shrink-0 accent-(--accent)" checked={refs.includes(e.ref)} onChange={() => setRefs((x) => (x.includes(e.ref) ? x.filter((y) => y !== e.ref) : [...x, e.ref]))} /><span className="font-mono text-[12px]">{e.ref}</span><span className="truncate text-dim">{e.kind === "csv_row" ? e.source_ref.replace("attachment:", "") : e.label}</span></label>)}
             </div><span className="text-[13px] text-dim">{t("review.evidenceHint")}</span>
           </fieldset>
-          <label className="block"><span className="mb-1.5 block">{t("review.verification")}</span><textarea className="field h-16 py-2" value={steps} onChange={(e) => setSteps(e.target.value)} maxLength={4000} /></label>
+          </div>
           {save.isError && <ErrorState error={save.error} />}
           <div className="flex flex-wrap gap-2"><Button type="submit" variant="primary" busy={save.isPending} disabled={!valid}>{t("review.save")}</Button>{editing && <Button variant="ghost" onClick={() => setEditing(false)}>{t("common.cancel")}</Button>}</div>
         </form>

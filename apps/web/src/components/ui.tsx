@@ -121,7 +121,7 @@ export function Tabs({ tabs, value, onChange, label }: { tabs: { id: string; lab
     refs.current[next]?.focus();
   };
   return (
-    <div role="tablist" aria-label={label} className="flex gap-1 overflow-x-auto border-b border-line"
+    <div role="tablist" aria-label={label} className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line"
       onKeyDown={(e) => { if (e.key === "ArrowRight") move(1); if (e.key === "ArrowLeft") move(-1); }}>
       {tabs.map((x) => (
         <button key={x.id} ref={(el) => { refs.current[x.id] = el; }} role="tab" type="button" id={`tab-${x.id}`} aria-selected={x.id === value} aria-controls="tabpanel"

@@ -1,6 +1,6 @@
 # Vakaları Microsoft 365 Copilot ile yorumlatma
 
-> Bu bağlantı **gerçek bir hesapta henüz denenmedi**. Microsoft'un belgelerine göre yazıldı ve sahte Microsoft yanıtlarıyla test edildi. API Microsoft'ta **beta** sürümdedir; haber verilmeden değişebilir.
+> Gerçek bir hesapta 31 Aralık 2026'da tek bir sentetik demo vakasıyla denendi ve yanıt alındı; gerçek vakayla ve kendiliğinden yorumlatmayla denenmedi. API Microsoft'ta **beta** sürümdedir; haber verilmeden değişebilir.
 
 **Copilot ile yorumla**'ya bastığınızda vaka maskelenir, Copilot'a gönderilir ve yanıt vaka ekranında çıkar. İsterseniz yeni vakalar kendiliğinden gönderilir. Bağlanan hesapta Microsoft 365 Copilot lisansı olmalıdır.
 
@@ -54,7 +54,7 @@ Sonra `docker compose up -d --build`.
 
 1. **Demo Analist** ile girip bir vaka açın ve **Copilot'a bağlan**'a basın.
 2. Microsoft'un onay ekranında "Consent on behalf of your organization" kutusunu **boş bırakın**. Onay yalnız sizin hesabınız için verilir. İzinlerin bir kısmı yönetici onayı istediğinden hesabın yönetici rolü olmalıdır.
-3. **Copilot ile yorumla**'ya basın. Düğme sağdaki *AI değerlendirmesi* kutusunun en altındadır; vakayı Copilot daha önce yorumladıysa adı **Yeniden yorumla** olur. Yanıt birkaç dakika sürebilir.
+3. **Copilot ile yorumla**'ya basın. Düğme *AI değerlendirmesi* kutusunun en üstündedir; vakayı Copilot daha önce yorumladıysa adı **Yeniden yorumla** olur. Yanıt birkaç dakika sürebilir.
 
 Copilot bağlantısı InfraPilot oturumunuza bağlıdır. Demo Yönetici'ye geçip dönerseniz ya da uygulamayı yeniden başlatırsanız bir kez daha **Copilot'a bağlan**'a basın.
 

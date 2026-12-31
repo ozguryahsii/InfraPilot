@@ -187,6 +187,8 @@ test("vaka: kanıt atfı, sekmeler, karar, bilgi notu onayı", async ({ page, co
   await btn(page, "notes.add").click();
   await expect(page.getByText("Uçtan uca test notu, password=[SECRET]")).toBeVisible();
 
+  await page.getByRole("button", { name: m("aiPanel.title"), exact: true }).click(); // başka sekmeden değerlendirmeye götürür
+  await expect(page.locator("#ai")).toBeInViewport();
   await btn(page, "aiPanel.copyDraft").click();
   await toast(page, m("common.copied"));
   await btn(page, "aiPanel.preview").click();

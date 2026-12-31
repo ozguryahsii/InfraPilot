@@ -18,10 +18,10 @@ Başka bir PostgreSQL için `TEST_OWNER_URL` verin; bu rol veritabanı oluştura
 
 | Takım | Sonuç |
 |---|---|
-| Sunucu (pytest, gerçek PostgreSQL 16, kısıtlı uygulama rolü) | 157 / 138 geçti |
-| Arayüz bileşenleri (vitest) | 9 / 9 geçti |
-| Tarayıcı (Playwright, Compose konteynerlerine karşı) | 17 / 17 geçti |
-| Erişilebilirlik (axe, WCAG 2 A/AA otomatik kuralları, koyu ve açık tema) | İhlal yok (17 testin 2'si) |
+| Sunucu (pytest, gerçek PostgreSQL 16, kısıtlı uygulama rolü) | 163 / 163 geçti |
+| Arayüz bileşenleri (vitest) | 10 / 10 geçti |
+| Tarayıcı (Playwright, Compose konteynerlerine karşı) | 19 / 19 geçti |
+| Erişilebilirlik (axe, WCAG 2 A/AA otomatik kuralları, koyu ve açık tema) | İhlal yok (19 testin 2'si) |
 | Bağımlılık taraması (pip-audit, npm audit), 30 Aralık | Bilinen açık yok |
 | Temiz kurulum (`docker compose up --build`), 30 Aralık | Çalıştı |
 | Üretim kipi açılışı (sahte Entra kimlikleriyle), 30 Aralık | Açıldı; demo girişi, demo verisi ve API belgesi kapalı |
@@ -40,6 +40,7 @@ Başka bir PostgreSQL için `TEST_OWNER_URL` verin; bu rol veritabanı oluştura
 | Graph 401, 403, 429, sayfalama, yönlendirme | `test_graph.py` | Geçti, **sahte HTTP ile** |
 | Kendi oturumuyla OneDrive: bağlanma, düğmeyle ve aralıkla çekme, token yenileme, bağlantıyı kesme | `test_onedrive.py` | Geçti, **sahte Microsoft yanıtlarıyla** |
 | Copilot: bağlanma, izin denetimi, maskeli istek, web araması kapalı, vaka dışı kaynaklı yanıtın reddi, otomatik yorumlama | `test_copilot.py` | Geçti, **sahte Microsoft yanıtlarıyla** |
+| Vakaları temizleme: onaysız silmez, ayarlar kalır, örnek vakalar geri gelmez, üretimde çalışmaz | `test_clear_cases.py` | Geçti |
 | Dosya değişikliği, yeniden deneme, tekrar | `test_pipeline.py` | Geçti |
 | Bozuk ve büyük dosya | `test_parsing.py`, `test_bad_files_do_not_create_incidents` | Geçti |
 | Her etkin düğme ve filtre | `e2e/app.spec.ts` | Geçti |
@@ -48,7 +49,7 @@ Başka bir PostgreSQL için `TEST_OWNER_URL` verin; bu rol veritabanı oluştura
 
 - **Gerçek Microsoft Graph / OneDrive.** Klasör izninin alt dosyalara geçişi dahil. Kontrol listesi: [GRAPH-SETUP](GRAPH-SETUP.md#kabul-testi).
 - **Gerçek Entra ID girişi.** Akış yazıldı, bir tenant ile denenmedi.
-- **Gerçek AI modeli, Microsoft 365 Copilot dahil.** Copilot API'si beta sürümdedir. Değerlendirme kalitesi hakkında bir iddia yok; prompt injection sonucu gerçek modelde tekrarlanmalı.
+- **Gerçek AI modeli, tek deneme dışında.** 31 Aralık 2026'da kullanıcı kendi hesabıyla bir sentetik vakayı Copilot'a (beta API) yorumlattı: yanıt 38 saniyede geldi, kanıt denetiminden geçti, ancak uzundu. İstem bunun üzerine kısaltıldı (`soc-tr-2`); **yeni istem gerçek Copilot'ta henüz denenmedi**. Değerlendirme kalitesi hakkında bir iddia yok; prompt injection sonucu gerçek modelde tekrarlanmalı.
 - **Power Automate akışı.** Yalnız kılavuz.
 - Yük testi, yedekten dönüş, sızma testi, Safari/Firefox, ekran okuyucuyla elle deneme.
 

@@ -33,6 +33,14 @@ Parola yoktur; giriş ekranında rol seçilir. Demo girişi yalnız `localhost` 
 docker compose run --rm setup python -m app.cli reset-demo
 ```
 
+**Yalnız vakaları silmek** (kendi maillerinizle denemeden önce):
+
+```bash
+docker compose run --rm setup python -m app.cli clear-cases
+```
+
+Ne silineceğini sayılarıyla yazar ve onay ister. Bütün vakalar, onlardan üretilenler ve sentetik vaka kaynağı silinir; örnek vakalar yeniden başlatınca geri gelmez. Copilot ve OneDrive bağlantı bilgileri, maskeleme ayarları, kullanıcılar ve denetim kaydı kalır. Klasördeki mailler bir sonraki **Yeni vakaları getir** ile yeniden alınır.
+
 **Durdurmak:** `docker compose down`. Veritabanı birimini de silmek için `docker compose down -v`.
 
 ## Yapı

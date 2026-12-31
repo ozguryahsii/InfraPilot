@@ -1,4 +1,4 @@
-"""Bakım komutları: python -m app.cli {migrate|seed|reset-demo|bootstrap|create-org|create-user|export-openapi|export-fixtures}"""
+"""Bakım komutları: python -m app.cli {migrate|seed|reset-demo|clear-cases|bootstrap|create-org|create-user|export-openapi|export-fixtures}"""
 
 import argparse
 import json
@@ -8,7 +8,7 @@ from pathlib import Path
 
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -31,6 +31,7 @@ def main(argv: list[str] | None = None) -> None:
         sub.add_parser(name)
     for name in ("export-openapi", "export-fixtures"):
         sub.add_parser(name).add_argument("path", type=Path)
+    sub.add_parser("clear-cases").add_argument("--yes", action="store_true", help="Sormadan sil")
     o = sub.add_parser("create-org")
     o.add_argument("slug")
     o.add_argument("name")
@@ -51,6 +52,8 @@ def main(argv: list[str] | None = None) -> None:
         with Session(create_engine(s.migration_database_url or s.database_url)) as db:
             reset(s, db)
             db.commit()
+    if a.cmd == "clear-cases":
+        clear_cases(a.yes)
     if a.cmd in ("seed", "reset-demo", "bootstrap"):
         from app.demo.seed import ensure_roles, seed
 
@@ -76,6 +79,27 @@ def main(argv: list[str] | None = None) -> None:
         a.path.mkdir(parents=True, exist_ok=True)
         for i in build_dataset(datetime(2026, 12, 30, 9, tzinfo=TZ)):
             (a.path / i.name).write_bytes(i.content)
+
+
+def clear_cases(yes: bool) -> None:
+    from app.core.models import Analysis, AnalystReview, Incident, KnowledgeItem
+    from app.demo import seed
+
+    s = get_settings()
+    with Session(create_engine(s.migration_database_url or s.database_url)) as db:
+        n = [db.scalar(select(func.count()).select_from(m)) for m in (Incident, Analysis, AnalystReview, KnowledgeItem)]
+        print(
+            "SİLİNECEK: {} vaka, {} AI değerlendirmesi, {} analist kararı, {} bilgi notu; "
+            "ayrıca bu vakaların kanıtları, notları ve işleri ile örnek (sentetik) vaka kaynağı.\n"
+            "KALACAK: Copilot ve OneDrive bağlantı bilgileri, maskeleme ayarları, kullanıcılar, denetim kaydı.\n"
+            "OneDrive'daki dosyalara dokunulmaz. Silinen vakalar geri getirilemez.".format(*n)
+        )
+        db.rollback()  # soru beklerken tablo kilitli kalmasın
+        if not yes and input("Silmek için evet yazıp Enter'a basın: ").strip().lower() != "evet":
+            sys.exit("Vazgeçildi, hiçbir şey silinmedi.")
+        seed.clear_cases(s, db)
+        db.commit()
+    print("Temizlendi.")
 
 
 def create_org(slug: str, name: str) -> None:
