@@ -68,6 +68,7 @@ export function AiPanel({ inc, onEvidence }: { inc: Detail; onEvidence: (id: str
   const qc = useQueryClient();
   const [preview, setPreview] = useState(false);
   const { state: copilot, connect, leave } = useCopilot();
+  const viaCopilot = !!copilot?.active && inc.latest_analysis?.provider !== "copilot";
   const signin = !!copilot?.active && !copilot.signed_in;
   const a = inc.latest_analysis;
   const r = a?.status === "completed" ? (a.result as AiResult | null) : null;
@@ -103,7 +104,7 @@ export function AiPanel({ inc, onEvidence }: { inc: Detail; onEvidence: (id: str
       {a && <details className="border-t border-line py-3"><summary className="cursor-pointer text-dim hover:text-ink">{t("aiPanel.meta")}</summary><div className="mt-3"><AiMeta a={a} /></div></details>}
       <div className="flex flex-wrap gap-2 border-t border-line pt-3">
         {can("incident:reprocess") && signin && <Button small variant="primary" onClick={() => connect.mutate()} busy={connect.isPending}><LogIn size={14} aria-hidden />{t("copilot.connect")}</Button>}
-        {can("incident:reprocess") && !signin && <Button small variant={a ? "default" : "primary"} onClick={() => again.mutate()} busy={again.isPending} disabled={waiting}>{a ? <RefreshCw size={14} aria-hidden /> : <Sparkles size={14} aria-hidden />}{t(a ? "aiPanel.reprocess" : "aiPanel.run")}</Button>}
+        {can("incident:reprocess") && !signin && <Button small variant={a && !viaCopilot ? "default" : "primary"} onClick={() => again.mutate()} busy={again.isPending} disabled={waiting}>{a && !viaCopilot ? <RefreshCw size={14} aria-hidden /> : <Sparkles size={14} aria-hidden />}{t(viaCopilot ? "aiPanel.runCopilot" : a ? "aiPanel.reprocess" : "aiPanel.run")}</Button>}
         {can("egress:preview") && <Button small variant="ghost" onClick={() => setPreview(true)}><Eye size={14} aria-hidden />{t("aiPanel.preview")}</Button>}
       </div>
       {can("incident:reprocess") && copilot?.active && copilot.signed_in && <p className="mt-3 flex flex-wrap items-center gap-x-3 text-[13px] text-dim"><span className="[overflow-wrap:anywhere]">{t("copilot.account", { name: copilot.account ?? "" })}</span><button type="button" className="text-accent hover:underline" onClick={() => leave.mutate()}>{t("copilot.leave")}</button></p>}

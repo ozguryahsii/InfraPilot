@@ -46,6 +46,43 @@ test("giriş, dil, tema, menü, arama ve çıkış", async ({ page }) => {
   await expect(page.getByText(m("auth.demoIntro"))).toBeVisible();
 });
 
+test("başka sekmede yeniden giriş: aynı kişi sürer, farklı kişi ekrana yansır", async ({ page, context }) => {
+  await login(page, "analyst", "/soc/incidents?verdict=pending&ai=likely_malicious");
+  await rows(page).first().click();
+  await btn(page, "aiPanel.preview").waitFor();
+  const again = async (who: keyof typeof USERS) => {
+    const other = await context.newPage();
+    const { demo_users } = await (await other.request.get("/api/v1/auth/config")).json();
+    const id = demo_users.find((u: { name: string }) => u.name === USERS[who]).id;
+    expect((await other.request.post("/api/v1/auth/demo-login", { data: { user_id: id } })).ok()).toBe(true);
+    await other.close();
+  };
+  await again("analyst");
+  await page.getByRole("tab", { name: new RegExp(m("tab.notes")) }).click();
+  await page.getByLabel(m("notes.label")).fill("İki sekme denemesi");
+  await btn(page, "notes.add").click();
+  await expect(page.locator("li", { hasText: "İki sekme denemesi" })).toHaveCount(1);
+
+  await again("admin");
+  await page.getByLabel(m("notes.label")).fill("Yönetici adına yazılmamalı");
+  await btn(page, "notes.add").click();
+  await toast(page, m("session.changed").replace("{name}", USERS.admin));
+  await expect(page.getByRole("button", { name: /^Demo Yönetici/ })).toBeVisible();
+  await expect(page.getByLabel(m("notes.label"))).toHaveCount(0);
+  await expect(page.getByText("Yönetici adına yazılmamalı")).toHaveCount(0);
+});
+
+test("uygulama güncellenince açık sekme yenileme ister", async ({ page }) => {
+  await login(page, "analyst");
+  await expect(page.getByText(m("app.outdated"))).toHaveCount(0);
+  await page.route("**/index.html", (r) => r.fulfill({ contentType: "text/html", body: '<script type="module" src="/assets/index-yeni.js"></script>' }));
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(page.getByText(m("app.outdated"))).toBeVisible();
+  await btn(page, "app.reload").click();
+  await expect(page.getByRole("heading", { level: 1, name: m("nav.overview") })).toBeVisible();
+  await expect(page.getByText(m("app.outdated"))).toHaveCount(0);
+});
+
 test("genel bakış sayıları ve bağlantıları listeyle aynı", async ({ page }) => {
   await login(page, "analyst");
   await page.getByLabel(m("range.label")).selectOption("30d");

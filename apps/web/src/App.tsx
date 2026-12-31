@@ -17,7 +17,7 @@ export function App() {
   if (loading) return <main className="mx-auto max-w-md pt-32"><Loading rows={3} /></main>;
   if (!me) return <Login />;
   return (
-    <Shell>
+    <Shell key={`${me.id}/${me.role}`}>
       <Routes>
         <Route path="/" element={<Navigate to="/soc" replace />} />
         <Route path="/soc" element={<Overview />} />

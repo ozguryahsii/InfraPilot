@@ -100,6 +100,26 @@ function Profile() {
   );
 }
 
+/** Uygulama yeniden kurulduğunda açık kalan sekme eski kodu çalıştırır; bunu söyler ama yarım kalan yazıyı silmemek için kendiliğinden yenilemez. */
+function Outdated() {
+  const { t } = useI18n();
+  const [old, setOld] = useState(false);
+  useEffect(() => {
+    const mine = document.querySelector<HTMLScriptElement>('script[type=module][src*="/assets/"]')?.getAttribute("src");
+    if (!mine) return;
+    const check = () => {
+      if (document.visibilityState !== "visible") return;
+      fetch("/index.html", { cache: "no-store" }).then(async (r) => { if (r.ok) { const html = await r.text(); setOld(html.includes("/assets/") && !html.includes(mine)); } }).catch(() => {});
+    };
+    const timer = setInterval(check, 60_000);
+    window.addEventListener("focus", check);
+    document.addEventListener("visibilitychange", check);
+    return () => { clearInterval(timer); window.removeEventListener("focus", check); document.removeEventListener("visibilitychange", check); };
+  }, []);
+  if (!old) return null;
+  return <div role="status" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-b border-warn/60 bg-warn/10 px-4 py-2"><span>{t("app.outdated")}</span><Button small onClick={() => location.reload()}>{t("app.reload")}</Button></div>;
+}
+
 export function Shell({ children }: { children: ReactNode }) {
   const { t, lang, setLang } = useI18n();
   const { me } = useSession();
@@ -150,6 +170,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <Button variant="ghost" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label={t(theme === "dark" ? "prefs.toLight" : "prefs.toDark")}>{theme === "dark" ? <Sun size={17} aria-hidden /> : <Moon size={17} aria-hidden />}</Button>
           <Profile />
         </header>
+        <Outdated />
         <main id="main" ref={main} tabIndex={-1} className="mx-auto w-full max-w-[1560px] flex-1 p-4 outline-none sm:p-6">{children}</main>
       </div>
     </div>

@@ -20,7 +20,7 @@ const me = (permissions: string[]) => ({ id: "u", name: "Demo Analist", role: "a
 function mount(ui: ReactNode, permissions: string[], fetcher: (url: string, init?: RequestInit) => Response = () => json({})) {
   const f = vi.fn(async (url: string, init?: RequestInit) => (url.endsWith("/auth/me") ? json(me(permissions)) : fetcher(url, init)));
   vi.stubGlobal("fetch", f);
-  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><I18nProvider initial="tr"><SessionProvider><MemoryRouter><ToastProvider>{ui}</ToastProvider></MemoryRouter></SessionProvider></I18nProvider></QueryClientProvider>);
+  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><I18nProvider initial="tr"><ToastProvider><SessionProvider><MemoryRouter>{ui}</MemoryRouter></SessionProvider></ToastProvider></I18nProvider></QueryClientProvider>);
   return f;
 }
 const inc = (x: object = {}) => ({ id: "i1", case_no: "VK-00001", workflow_status: "open", verdict_stale: false, evidence_version: 1, reviews: [], ai_status: "completed", latest_analysis: null, analyses: [], ...x }) as unknown as Detail;

@@ -80,6 +80,15 @@ def _hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+class CsrfError(HTTPException):
+    """Sekmedeki belirteç çerezdeki oturuma ait değil; arayüz bu kodla oturumu yeniden okur."""
+
+    code = "CSRF"
+
+    def __init__(self) -> None:
+        super().__init__(403, "CSRF doğrulaması başarısız")
+
+
 def current_user(
     request: Request, db: Session = Depends(get_db, scope="function"), settings: Settings = Depends(get_settings)
 ) -> Principal:
@@ -111,7 +120,7 @@ def current_user(
         if origin is not None and origin != settings.public_origin:
             raise HTTPException(403, "Geçersiz istek kaynağı")
         if not hmac.compare_digest(request.headers.get("x-csrf-token", "").encode(), sess.csrf_token.encode()):
-            raise HTTPException(403, "CSRF doğrulaması başarısız")
+            raise CsrfError
         if not write_limiter.allow(str(user.id)):
             raise HTTPException(429, "Çok fazla istek", headers={"Retry-After": "60"})
     perms = set(role.permissions) | ({"raw:read"} if member.raw_access else set())

@@ -2,7 +2,7 @@
 
 > Bu bağlantı **gerçek bir hesapta henüz denenmedi**. Microsoft'un belgelerine göre yazıldı ve sahte Microsoft yanıtlarıyla test edildi. API Microsoft'ta **beta** sürümdedir; haber verilmeden değişebilir.
 
-**Yorumla**'ya bastığınızda vaka maskelenir, Copilot'a gönderilir ve yanıt vaka ekranında çıkar. İsterseniz yeni vakalar kendiliğinden gönderilir. Bağlanan hesapta Microsoft 365 Copilot lisansı olmalıdır.
+**Copilot ile yorumla**'ya bastığınızda vaka maskelenir, Copilot'a gönderilir ve yanıt vaka ekranında çıkar. İsterseniz yeni vakalar kendiliğinden gönderilir. Bağlanan hesapta Microsoft 365 Copilot lisansı olmalıdır.
 
 ## Önce bilmeniz gerekenler
 
@@ -54,9 +54,11 @@ Sonra `docker compose up -d --build`.
 
 1. **Demo Analist** ile girip bir vaka açın ve **Copilot'a bağlan**'a basın.
 2. Microsoft'un onay ekranında "Consent on behalf of your organization" kutusunu **boş bırakın**. Onay yalnız sizin hesabınız için verilir. İzinlerin bir kısmı yönetici onayı istediğinden hesabın yönetici rolü olmalıdır.
-3. **Yorumla**'ya basın. Yanıt birkaç dakika sürebilir.
+3. **Copilot ile yorumla**'ya basın. Düğme sağdaki *AI değerlendirmesi* kutusunun en altındadır; vakayı Copilot daha önce yorumladıysa adı **Yeniden yorumla** olur. Yanıt birkaç dakika sürebilir.
 
-Önce [örnek maillerle](../tests/fixtures/onedrive-ornek) deneyin. Gerçek vakaları göndermeden önce kurumun güvenlik ve veri işleme onayını alın, *Maskeleme* ekranına kurum ve müşteri adlarını ekleyin. **Yorumla**'dan önce *Gönderilecek veriyi göster* tam olarak ne gideceğini gösterir.
+Copilot bağlantısı InfraPilot oturumunuza bağlıdır. Demo Yönetici'ye geçip dönerseniz ya da uygulamayı yeniden başlatırsanız bir kez daha **Copilot'a bağlan**'a basın.
+
+Önce [örnek maillerle](../tests/fixtures/onedrive-ornek) deneyin. Gerçek vakaları göndermeden önce kurumun güvenlik ve veri işleme onayını alın, *Maskeleme* ekranına kurum ve müşteri adlarını ekleyin. Göndermeden önce *Gönderilecek veriyi göster* tam olarak ne gideceğini gösterir.
 
 ## Kendiliğinden yorumlatma
 

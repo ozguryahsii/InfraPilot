@@ -14,9 +14,24 @@ export class ApiError extends Error {
 }
 
 let csrf = "";
-export const setCsrf = (t: string) => { csrf = t; };
+let owner = "";
+export const setSession = (m: Me | null) => { csrf = m?.csrf_token ?? ""; owner = m ? `${m.id}/${m.role}` : ""; };
 
-export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+/** Çerez başka bir sekmede değişmiş olabilir. Kişi aynıysa yeni belirteç sessizce alınır; değilse sayfa o hesaba geçer. */
+export async function syncSession(byAction = false): Promise<boolean> {
+  const was = owner;
+  if (!was) return false;
+  const m = await api<Me>("/auth/me").catch((e: unknown) => {
+    if (e instanceof ApiError && e.status === 401) window.dispatchEvent(new Event("session-expired"));
+    return null;
+  });
+  if (!m || owner !== was) return false;
+  if (`${m.id}/${m.role}` === was) { csrf = m.csrf_token; return true; }
+  window.dispatchEvent(new CustomEvent("session-changed", { detail: { me: m, byAction } }));
+  return false;
+}
+
+export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}, retry = true): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`/api/v1${path}`, {
@@ -34,6 +49,11 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   if (res.status === 401 && !path.startsWith("/auth/")) window.dispatchEvent(new Event("session-expired"));
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
+    if (data.code === "CSRF" && retry) {
+      const was = owner;
+      if (await syncSession(true)) return api<T>(path, init, false);
+      if (owner !== was) return new Promise<T>(() => {}); // ekran yeni hesapla baştan kuruldu, uyarıyı oturum gösterdi
+    }
     throw new ApiError(res.status, typeof data.detail === "string" ? data.detail : `HTTP ${res.status}`, data.code);
   }
   return res.status === 204 ? (undefined as T) : res.json();

@@ -176,3 +176,10 @@ def test_app_role_cannot_rewrite_audit(org, incident):
     ):
         with pytest.raises(DBAPIError), session_scope() as db:
             db.execute(text(sql))
+
+
+def test_stale_token_is_marked_so_the_page_can_recover(org):
+    c = org.client("analyst")
+    r = c.post("/api/v1/auth/logout", headers={"X-CSRF-Token": "eski"})
+    assert r.status_code == 403 and r.json()["code"] == "CSRF"
+    assert c.get("/api/v1/auth/me").status_code == 200

@@ -70,7 +70,11 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(StarletteHTTPException)
     async def on_http(_: Request, e: StarletteHTTPException) -> JSONResponse:
-        return JSONResponse({"detail": e.detail}, e.status_code, headers=e.headers)
+        return JSONResponse(
+            {"detail": e.detail} | ({"code": c} if (c := getattr(e, "code", None)) else {}),
+            e.status_code,
+            headers=e.headers,
+        )
 
     @app.get("/api/health", tags=["platform"])
     def health(db: Session = Depends(get_db, scope="function")) -> dict[str, str]:
